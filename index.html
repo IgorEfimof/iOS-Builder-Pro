@@ -60,6 +60,8 @@ struct ${name}App: App {
 }
 
 struct ContentView: View {
+    @State private var showWelcome = false
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
@@ -76,9 +78,14 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
 
                 Button("Начать работу") {
-                    // Добавьте действие вашей кнопки.
+                    showWelcome = true
                 }
                 .buttonStyle(.borderedProminent)
+                .alert("Приложение запущено", isPresented: $showWelcome) {
+                    Button("Хорошо", role: .cancel) { }
+                } message: {
+                    Text("Стартовый экран работает. Следующий этап — добавить функции вашего приложения.")
+                }
             }
             .padding()
             .navigationTitle("${swiftString(raw)}")
