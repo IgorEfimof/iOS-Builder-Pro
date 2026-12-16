@@ -28,8 +28,8 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <label class="field" for="idea">Что должно делать приложение?</label><textarea id="idea" placeholder="Например: приложение для учёта заказов курьера, со списком доставок и экраном статистики."></textarea>
 <div class="hint">Подробно опишите экраны, функции и желаемый внешний вид.</div>
 <div class="actions"><button class="btn primary" id="createBtn">Создать SwiftUI основу</button><button class="btn secondary" id="resetBtn">Очистить</button></div>
-<div class="note">Сейчас создаётся стартовый SwiftUI-файл без обращения к платному AI-сервису. Подключение ИИ-генерации и автоматической сборки IPA — следующие этапы разработки.</div>
-<div class="output" id="output"><label class="field">Предпросмотр исходного кода</label><pre id="codePreview"></pre><button class="btn secondary" id="downloadBtn">Скачать ContentView.swift</button><div class="toast" id="toast" role="status"></div></div>
+<div class="note">Сейчас создаётся исходный SwiftUI-шаблон без платного AI и сервера. Архив содержит исходник и инструкцию; это ещё не готовый IPA.</div>
+<div class="output" id="output"><label class="field">Предпросмотр исходного кода</label><pre id="codePreview"></pre><button class="btn secondary" id="downloadBtn">Скачать SwiftUI-проект ZIP</button><div class="toast" id="toast" role="status"></div></div>
 </section>
 <section class="panel preview-panel">
 <div class="preview-head"><div><h2>Предпросмотр</h2><p class="sub" style="margin:3px 0 0">Макет экрана iPhone</p></div><span class="status">SwiftUI</span></div>
@@ -92,8 +92,16 @@ struct ContentView: View {
 `;
  $('codePreview').textContent=generated;$('output').style.display='block';$('toast').textContent='Основа SwiftUI создана. Можно скачать файл.';
 });
+function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
+function u16(v){return [v&255,(v>>>8)&255]}
+function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]}
+function makeZip(files){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;for(const f of files){const n=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);const l=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...n,...d]);const h=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...n]);locals.push(l);centrals.push(h);offset+=l.length}const size=centrals.reduce((s,x)=>s+x.length,0);const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(size),...u32(offset),...u16(0)]);return new Blob([...locals,...centrals,end],{type:'application/zip'})}
 $('downloadBtn').addEventListener('click',()=>{
- if(!generated)return;const blob=new Blob([generated],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ContentView.swift';a.click();URL.revokeObjectURL(url);$('toast').textContent='Загрузка файла запрошена.';
+ if(!generated)return;
+ const appName=safeName($('appName').value||'MyFirstApp');
+ const readme='# '+appName+'\\n\\nСтартовый исходный файл SwiftUI, созданный в iOS Builder Pro.\\n\\n## Как продолжить\\n1. На Mac откройте Xcode и создайте новый проект iOS App с интерфейсом SwiftUI.\\n2. Замените содержимое файла ContentView.swift исходником App.swift из этого архива.\\n3. Если Xcode создал отдельный файл с @main, удалите из него дублирующую точку входа или удалите этот файл из проекта.\\n4. Запустите проект в iOS Simulator.\\n\\nЭто исходный шаблон, не готовый IPA. Для сборки и установки на iPhone нужны Xcode и подходящая подпись приложения.\\n';
+ const blob=makeZip([{name:appName+'/App.swift',data:generated},{name:appName+'/README.md',data:readme}]);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=appName+'-SwiftUI-Source.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('toast').textContent='ZIP-архив подготовлен для скачивания.';
 });
 $('resetBtn').addEventListener('click',()=>{$('appName').value='';$('idea').value='';$('previewTitle').textContent='Ваше приложение';$('previewDescription').textContent='Здесь появится описание вашего будущего приложения.';$('output').style.display='none';generated='';});
 </script>
