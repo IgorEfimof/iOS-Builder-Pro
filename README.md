@@ -11,7 +11,8 @@ The responsive interface in `index.html` currently provides:
 - Local generation of a multi-file iOS project archive.
 - An `.xcodeproj/project.pbxproj` project configuration with Debug and Release build configurations.
 - Separate `App.swift`, `ContentView.swift`, and `AppInfo.swift` source files.
-- A working SwiftUI starter screen with an interactive button and alert.
+- A four-tab SwiftUI starter app: Home, Records, Statistics, and About.
+- A working records list with add/delete actions and automatically updated item count.
 - ZIP download without a paid AI service, VPS, or external API.
 
 ## Important limitations
@@ -29,4 +30,4 @@ Android Builder and AI Builder Pro remain separate projects and are not modified
 
 ## Next functional milestone: AI-assisted app generation
 
-The next milestone is to turn the user's app description into additional SwiftUI screens, data models, navigation, and app-specific behavior. The generated source must be validated before moving on to a macOS build workflow. Signing and IPA delivery come later and require Apple's development environment and signing setup.
+The next milestone is to interpret the user's app description and generate app-specific SwiftUI screens, data models, navigation, and business logic instead of the current reusable four-tab starter. The generated source must be validated before moving on to a macOS build workflow. Signing and IPA delivery come later and require Apple's development environment and signing setup.
