@@ -51,15 +51,15 @@ $('idea').addEventListener('input',()=>{$('previewDescription').textContent=$('i
 function detectAppProfile(idea){
  const text=idea.toLowerCase();
  const profiles=[
-  {keys:["курьер","достав","delivery"],singular:"доставку",plural:"Доставки",tab:"Доставки",empty:"Пока нет доставок",stat:"Всего доставок"},
-  {keys:["заказ","order"],singular:"заказ",plural:"Заказы",tab:"Заказы",empty:"Пока нет заказов",stat:"Всего заказов"},
-  {keys:["клиент","crm","контакт"],singular:"клиента",plural:"Клиенты",tab:"Клиенты",empty:"Пока нет клиентов",stat:"Всего клиентов"},
-  {keys:["товар","склад","каталог","product"],singular:"товар",plural:"Товары",tab:"Товары",empty:"Пока нет товаров",stat:"Всего товаров"},
-  {keys:["задач","task","планиров"],singular:"задачу",plural:"Задачи",tab:"Задачи",empty:"Пока нет задач",stat:"Всего задач"},
-  {keys:["привыч","habit","трениров","фитнес"],singular:"привычку",plural:"Привычки",tab:"Привычки",empty:"Пока нет привычек",stat:"Всего привычек"},
-  {keys:["замет","note","дневник"],singular:"заметку",plural:"Заметки",tab:"Заметки",empty:"Пока нет заметок",stat:"Всего заметок"}
+  {keys:["курьер","достав","delivery"],singular:"доставку",newTitle:"Новая доставка",addHint:"Добавьте первую доставку.",plural:"Доставки",tab:"Доставки",empty:"Пока нет доставок",stat:"Всего доставок"},
+  {keys:["заказ","order"],singular:"заказ",newTitle:"Новый заказ",addHint:"Добавьте первый заказ.",plural:"Заказы",tab:"Заказы",empty:"Пока нет заказов",stat:"Всего заказов"},
+  {keys:["клиент","crm","контакт"],singular:"клиента",newTitle:"Новый клиент",addHint:"Добавьте первого клиента.",plural:"Клиенты",tab:"Клиенты",empty:"Пока нет клиентов",stat:"Всего клиентов"},
+  {keys:["товар","склад","каталог","product"],singular:"товар",newTitle:"Новый товар",addHint:"Добавьте первый товар.",plural:"Товары",tab:"Товары",empty:"Пока нет товаров",stat:"Всего товаров"},
+  {keys:["задач","task","планиров"],singular:"задачу",newTitle:"Новая задача",addHint:"Добавьте первую задачу.",plural:"Задачи",tab:"Задачи",empty:"Пока нет задач",stat:"Всего задач"},
+  {keys:["привыч","habit","трениров","фитнес"],singular:"привычку",newTitle:"Новая привычка",addHint:"Добавьте первую привычку.",plural:"Привычки",tab:"Привычки",empty:"Пока нет привычек",stat:"Всего привычек"},
+  {keys:["замет","note","дневник"],singular:"заметку",newTitle:"Новая заметка",addHint:"Добавьте первую заметку.",plural:"Заметки",tab:"Заметки",empty:"Пока нет заметок",stat:"Всего заметок"}
  ];
- return profiles.find(p=>p.keys.some(k=>text.includes(k)))||{singular:"запись",plural:"Записи",tab:"Записи",empty:"Пока пусто",stat:"Всего записей"};
+ return profiles.find(p=>p.keys.some(k=>text.includes(k)))||{singular:"запись",newTitle:"Новая запись",addHint:"Добавьте первую запись.",plural:"Записи",tab:"Записи",empty:"Пока пусто",stat:"Всего записей"};
 }
 function buildProject(raw,idea){
  const profile=detectAppProfile(idea);
@@ -121,7 +121,7 @@ function buildProject(raw,idea){
  '        NavigationStack {',
  '            List {',
  '                if items.isEmpty {',
- '                    ContentUnavailableView("'+profile.empty+'", systemImage: "tray", description: Text("Добавьте первую '+profile.singular+'."))',
+ '                    ContentUnavailableView("'+profile.empty+'", systemImage: "tray", description: Text("'+profile.addHint+'"))',
  '                }',
  '                ForEach(Array(items.enumerated()), id: \\.offset) { _, item in',
  '                    Label(item, systemImage: "circle")',
@@ -134,7 +134,7 @@ function buildProject(raw,idea){
  '                    Button { showAdd = true } label: { Image(systemName: "plus") }',
  '                }',
  '            }',
- '            .alert("Новая '+profile.singular+'", isPresented: $showAdd) {',
+ '            .alert("'+profile.newTitle+'", isPresented: $showAdd) {',
  '                TextField("Название", text: $newItem)',
  '                Button("Добавить") {',
  '                    let value = newItem.trimmingCharacters(in: .whitespacesAndNewlines)',
