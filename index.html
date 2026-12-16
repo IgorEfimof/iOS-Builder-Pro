@@ -159,7 +159,7 @@ function buildProject(raw,idea){
  ' classes = {};',
  ' objectVersion = 56;',
  ' objects = {',
- ids.project+' = {isa = PBXProject; attributes = {BuildIndependentTargetsIn parallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {'+ids.target+' = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = '+ids.projectList+'; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = '+ids.group+'; productRefGroup = '+ids.products+'; projectDirPath = ""; projectRoot = ""; targets = ('+ids.target+',); };',
+ ids.project+' = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {'+ids.target+' = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = '+ids.projectList+'; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = '+ids.group+'; productRefGroup = '+ids.products+'; projectDirPath = ""; projectRoot = ""; targets = ('+ids.target+',); };',
  ids.target+' = {isa = PBXNativeTarget; buildConfigurationList = '+ids.targetList+'; buildPhases = ('+ids.sources+','+ids.frameworks+','+ids.resources+',); buildRules = (); dependencies = (); name = '+pbxQuote(name)+'; productName = '+pbxQuote(name)+'; productReference = '+ids.productRef+'; productType = "com.apple.product-type.application"; };',
  ids.group+' = {isa = PBXGroup; children = ('+ids.appRef+','+ids.viewRef+','+ids.infoRef+','+ids.products+',); path = '+pbxQuote(name)+'; sourceTree = "<group>"; };',
  ids.products+' = {isa = PBXGroup; children = ('+ids.productRef+',); name = Products; sourceTree = "<group>"; };',
