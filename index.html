@@ -51,7 +51,7 @@ $('createBtn').addEventListener('click',()=>{
  generated=`import SwiftUI
 
 @main
-struct \(name)App: App {
+struct ${name}App: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -67,10 +67,10 @@ struct ContentView: View {
                     .font(.system(size: 48))
                     .foregroundStyle(.blue)
 
-                Text("\(swiftString(raw))")
+                Text("${swiftString(raw)}")
                     .font(.largeTitle.bold())
 
-                Text("\(swiftString(idea))")
+                Text("${swiftString(idea)}")
                     .font(.body)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
@@ -81,7 +81,7 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent)
             }
             .padding()
-            .navigationTitle("\(swiftString(raw))")
+            .navigationTitle("${swiftString(raw)}")
         }
     }
 }
