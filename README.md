@@ -24,3 +24,16 @@ This version creates a source-code starter locally in the browser. It does **not
 4. Add signing and device-installation guidance, subject to Apple's certificates and account requirements.
 
 Android Builder and AI Builder Pro remain separate projects and are not modified by this repository.
+
+## Next functional milestone: real Xcode project generation
+
+The next implementation milestone is to replace the single-file source download with a valid, multi-file Xcode project archive.
+
+Acceptance criteria:
+- Generate an `.xcodeproj` project file and a clear Swift source structure.
+- Keep app name and user description in a separate app configuration/model file.
+- Include a working starter screen and a real interactive control.
+- Package the project folder as a ZIP that can be opened on macOS in Xcode.
+- State clearly that this milestone creates a starter project; it does not yet implement arbitrary features described by the user or produce a signed IPA.
+
+After this milestone is validated, the next milestone is AI-assisted generation of screens, data models, navigation, and app-specific behavior. Build/signing automation comes after source generation is reliable.
