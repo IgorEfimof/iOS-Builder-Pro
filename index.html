@@ -99,7 +99,7 @@ function makeZip(files){const enc=new TextEncoder(),locals=[],centrals=[];let of
 $('downloadBtn').addEventListener('click',()=>{
  if(!generated)return;
  const appName=safeName($('appName').value||'MyFirstApp');
- const readme='# '+appName+'\\n\\nСтартовый исходный файл SwiftUI, созданный в iOS Builder Pro.\\n\\n## Как продолжить\\n1. На Mac откройте Xcode и создайте новый проект iOS App с интерфейсом SwiftUI.\\n2. Замените содержимое файла ContentView.swift исходником App.swift из этого архива.\\n3. Если Xcode создал отдельный файл с @main, удалите из него дублирующую точку входа или удалите этот файл из проекта.\\n4. Запустите проект в iOS Simulator.\\n\\nЭто исходный шаблон, не готовый IPA. Для сборки и установки на iPhone нужны Xcode и подходящая подпись приложения.\\n';
+ const readme='# '+appName+'\n\nСтартовый исходный файл SwiftUI, созданный в iOS Builder Pro.\n\n## Как продолжить\n1. На Mac откройте Xcode и создайте новый проект iOS App с интерфейсом SwiftUI.\n2. Замените содержимое файла ContentView.swift исходником App.swift из этого архива.\n3. Если Xcode создал отдельный файл с @main, удалите из него дублирующую точку входа или удалите этот файл из проекта.\n4. Запустите проект в iOS Simulator.\n\nЭто исходный шаблон, не готовый IPA. Для сборки и установки на iPhone нужны Xcode и подходящая подпись приложения.\n';
  const blob=makeZip([{name:appName+'/App.swift',data:generated},{name:appName+'/README.md',data:readme}]);
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=appName+'-SwiftUI-Source.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('toast').textContent='ZIP-архив подготовлен для скачивания.';
 });
