@@ -6,15 +6,17 @@ AI-powered iOS application builder.
 
 The responsive interface in `index.html` currently provides:
 
-- A mobile-friendly project setup screen.
-- App name and idea fields with a live visual mockup.
-- Local generation of a basic SwiftUI app source file.
-- Download of the generated source and a README as one ZIP archive.
-- No paid AI service, VPS, or external API required for this starter stage.
+- A mobile-friendly project setup screen with app name and idea fields.
+- A live visual mockup of the starter screen.
+- Local generation of a multi-file iOS project archive.
+- An `.xcodeproj/project.pbxproj` project configuration with Debug and Release build configurations.
+- Separate `App.swift`, `ContentView.swift`, and `AppInfo.swift` source files.
+- A working SwiftUI starter screen with an interactive button and alert.
+- ZIP download without a paid AI service, VPS, or external API.
 
 ## Important limitations
 
-This version creates a source-code starter locally in the browser. It does **not** yet generate a complete app with an AI model, create a full Xcode project, compile an IPA, sign an app, or publish to the App Store. Building and installing on a physical iPhone requires an appropriate Apple development environment and signing setup.
+This version creates a deterministic starter project locally in the browser. It does **not** yet generate arbitrary app features from the description with an AI model, compile an IPA, sign an app, or publish to the App Store. The generated project structure has been checked in code, but it has not yet been opened and built in Xcode on macOS. Building and installing on a physical iPhone requires an appropriate Apple development environment and signing setup.
 
 ## Planned development
 
@@ -25,15 +27,6 @@ This version creates a source-code starter locally in the browser. It does **not
 
 Android Builder and AI Builder Pro remain separate projects and are not modified by this repository.
 
-## Next functional milestone: real Xcode project generation
+## Next functional milestone: AI-assisted app generation
 
-The next implementation milestone is to replace the single-file source download with a valid, multi-file Xcode project archive.
-
-Acceptance criteria:
-- Generate an `.xcodeproj` project file and a clear Swift source structure.
-- Keep app name and user description in a separate app configuration/model file.
-- Include a working starter screen and a real interactive control.
-- Package the project folder as a ZIP that can be opened on macOS in Xcode.
-- State clearly that this milestone creates a starter project; it does not yet implement arbitrary features described by the user or produce a signed IPA.
-
-After this milestone is validated, the next milestone is AI-assisted generation of screens, data models, navigation, and app-specific behavior. Build/signing automation comes after source generation is reliable.
+The next milestone is to turn the user's app description into additional SwiftUI screens, data models, navigation, and app-specific behavior. The generated source must be validated before moving on to a macOS build workflow. Signing and IPA delivery come later and require Apple's development environment and signing setup.
