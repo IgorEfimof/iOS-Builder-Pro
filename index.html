@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131d">
+<meta name="description" content="iOS Builder Pro — создание проектов iPhone на SwiftUI.">
+<title>iOS Builder Pro</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1018;--panel:#151a27;--panel2:#1b2232;--line:#293247;--muted:#9aa6bd;--text:#f4f6fb;--blue:#7295ff;--cyan:#6fe0d0;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#25365d 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}.shell{max-width:1180px;margin:auto;padding:22px 22px 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 28px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:-.3px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#86a5ff,#5969d9);display:grid;place-items:center;color:white;font-size:23px;box-shadow:0 8px 28px #536bd044}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:1.3px;text-transform:uppercase}.status{border:1px solid #33564f;background:#142b2b;color:var(--cyan);border-radius:99px;padding:7px 12px;font-size:12px}
+h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:12px 0}.intro{color:var(--muted);max-width:650px;margin:0 0 28px}.workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}.panel{background:linear-gradient(180deg,#171d2b,#121722);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 18px 55px #0003}.panel h2{font-size:17px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 20px}.field{display:block;margin:16px 0 7px;font-size:13px;color:#dce3f2;font-weight:650}input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#0e1420;color:var(--text);padding:13px 14px;outline:none}input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #7295ff20}textarea{min-height:140px;resize:vertical}.hint{color:var(--muted);font-size:12px;margin-top:7px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.btn{border:0;border-radius:12px;padding:12px 17px;font-weight:700;cursor:pointer}.primary{background:linear-gradient(110deg,#83a0ff,#6575e8);color:#fff}.secondary{background:#222b3e;color:#e4eaff;border:1px solid #35415a}.btn:disabled{opacity:.5;cursor:not-allowed}.note{border-left:3px solid #7189d8;padding:10px 12px;background:#1a2131;border-radius:0 10px 10px 0;color:#b9c5dc;font-size:12px;margin-top:18px}
+.preview-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.device{width:min(100%,290px);margin:0 auto;border:7px solid #333d52;border-radius:34px;background:#080b12;padding:9px;box-shadow:0 18px 45px #0006}.screen{min-height:410px;border-radius:24px;background:#f4f5f8;color:#182033;padding:18px 15px;overflow:hidden}.island{width:82px;height:19px;border-radius:20px;background:#111;margin:-10px auto 19px}.appbar{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#737e91}.screen h3{font-size:24px;line-height:1.1;margin:38px 0 10px;letter-spacing:-.7px}.screen p{font-size:12px;color:#6b7484}.sample-card{background:white;border:1px solid #e4e7ed;border-radius:15px;padding:14px;margin-top:17px;box-shadow:0 5px 16px #1820330a}.sample-line{height:8px;border-radius:10px;background:#e8ebf2;margin:9px 0}.sample-line.short{width:58%}.sample-button{margin-top:20px;background:#526fe1;color:white;text-align:center;padding:11px;border-radius:11px;font-size:12px;font-weight:700}.preview-foot{color:var(--muted);font-size:12px;text-align:center;margin:15px 0 0}.output{display:none;margin-top:18px}.output pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b101a;border:1px solid var(--line);border-radius:12px;padding:14px;font:12px/1.55 ui-monospace,SFMono-Regular,monospace;max-height:300px;overflow:auto}.toast{min-height:20px;color:var(--cyan);font-size:12px;margin-top:10px}
+@media(max-width:760px){.shell{padding:14px 14px 40px}.top{padding-bottom:23px}.workspace{grid-template-columns:1fr}.panel{padding:18px}.preview-panel{order:2}.status{font-size:11px}.screen{min-height:370px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand"><div class="logo">⌘</div><div>iOS Builder Pro<small>SwiftUI project studio</small></div></div><div class="status">● Стартовая версия</div></header>
+<main>
+<h1>Создавайте приложения<br>для iPhone.</h1>
+<p class="intro">Опишите идею, задайте название проекта и получите основу приложения на SwiftUI. Проект можно скачать и продолжить развивать в Xcode.</p>
+<div class="workspace">
+<section class="panel">
+<h2>Новый iOS-проект</h2><p class="sub">Начните с описания вашего приложения.</p>
+<label class="field" for="appName">Название приложения</label><input id="appName" maxlength="40" value="MyFirstApp" placeholder="Например, MyFirstApp">
+<label class="field" for="idea">Что должно делать приложение?</label><textarea id="idea" placeholder="Например: приложение для учёта заказов курьера, со списком доставок и экраном статистики."></textarea>
+<div class="hint">Подробно опишите экраны, функции и желаемый внешний вид.</div>
+<div class="actions"><button class="btn primary" id="createBtn">Создать SwiftUI основу</button><button class="btn secondary" id="resetBtn">Очистить</button></div>
+<div class="note">Сейчас создаётся стартовый SwiftUI-файл без обращения к платному AI-сервису. Подключение ИИ-генерации и автоматической сборки IPA — следующие этапы разработки.</div>
+<div class="output" id="output"><label class="field">Предпросмотр исходного кода</label><pre id="codePreview"></pre><button class="btn secondary" id="downloadBtn">Скачать ContentView.swift</button><div class="toast" id="toast" role="status"></div></div>
+</section>
+<section class="panel preview-panel">
+<div class="preview-head"><div><h2>Предпросмотр</h2><p class="sub" style="margin:3px 0 0">Макет экрана iPhone</p></div><span class="status">SwiftUI</span></div>
+<div class="device"><div class="screen"><div class="island"></div><div class="appbar"><span>9:41</span><span>●●●  Wi-Fi  ▰</span></div><h3 id="previewTitle">Ваше приложение</h3><p id="previewDescription">Здесь появится описание вашего будущего приложения.</p><div class="sample-card"><strong style="font-size:13px">Первый экран</strong><div class="sample-line"></div><div class="sample-line short"></div><div class="sample-line"></div></div><div class="sample-button">Начать работу</div></div></div>
+<p class="preview-foot">Визуальный макет интерфейса — не симулятор iOS.</p>
+</section>
+</div>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let generated='';
+function safeName(value){let s=value.trim().replace(/[^a-zA-Z0-9 ]/g,'').split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');return s||'MyFirstApp'}
+function swiftString(value){return value.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ')}
+$('appName').addEventListener('input',()=>{$('previewTitle').textContent=$('appName').value.trim()||'Ваше приложение'});
+$('idea').addEventListener('input',()=>{$('previewDescription').textContent=$('idea').value.trim()||'Здесь появится описание вашего будущего приложения.'});
+$('createBtn').addEventListener('click',()=>{
+ const raw=$('appName').value.trim()||'MyFirstApp', name=safeName(raw), idea=$('idea').value.trim()||'Моё новое приложение для iPhone';
+ generated=`import SwiftUI
+
+@main
+struct \(name)App: App {
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+        }
+    }
+}
+
+struct ContentView: View {
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 48))
+                    .foregroundStyle(.blue)
+
+                Text("\(swiftString(raw))")
+                    .font(.largeTitle.bold())
+
+                Text("\(swiftString(idea))")
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+
+                Button("Начать работу") {
+                    // Добавьте действие вашей кнопки.
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding()
+            .navigationTitle("\(swiftString(raw))")
+        }
+    }
+}
+
+#Preview {
+    ContentView()
+}
+`;
+ $('codePreview').textContent=generated;$('output').style.display='block';$('toast').textContent='Основа SwiftUI создана. Можно скачать файл.';
+});
+$('downloadBtn').addEventListener('click',()=>{
+ if(!generated)return;const blob=new Blob([generated],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ContentView.swift';a.click();URL.revokeObjectURL(url);$('toast').textContent='Загрузка файла запрошена.';
+});
+$('resetBtn').addEventListener('click',()=>{$('appName').value='';$('idea').value='';$('previewTitle').textContent='Ваше приложение';$('previewDescription').textContent='Здесь появится описание вашего будущего приложения.';$('output').style.display='none';generated='';});
+</script>
+</body>
+</html>
