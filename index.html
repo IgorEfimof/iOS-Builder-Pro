@@ -84,7 +84,7 @@ function buildProject(raw,idea){
  '            }',
  '        }',
  '    }',
- '}','','struct HomeScreen: View {
+ '}','','struct HomeScreen: View {',
  '    let items: [String]','','    var body: some View {',
  '        NavigationStack {',
  '            VStack(alignment: .leading, spacing: 18) {',
@@ -226,7 +226,7 @@ $('createBtn').addEventListener('click',()=>{
  generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+f.data).join('\n\n');
  $('codePreview').textContent=generated;
  $('output').style.display='block';
- $('toast').textContent='Проект Xcode создан: 4 вкладки, список с добавлением и удалением записей, статистика и настройки.';
+ $('toast').textContent='Проект Xcode создан: 4 вкладки, список с добавлением и удалением записей, сохранение данных между запусками, статистика и настройки.';
 });
 
 function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
