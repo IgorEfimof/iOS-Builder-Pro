@@ -44,8 +44,8 @@ const $=id=>document.getElementById(id);
 let generated='';
 let generatedFiles=[];
 function safeName(value){let s=value.trim().replace(/[^a-zA-Z0-9 ]/g,'').split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');return s||'MyFirstApp'}
-function swiftString(value){return value.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ').replace(/\r/g,' ')}
-function pbxQuote(value){return '"'+value.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"'}
+function swiftString(value){return value.replace(/\\/g,'\\').replace(/"/g,'\\"').replace(/\n/g,' ').replace(/\r/g,' ')}
+function pbxQuote(value){return '"'+value.replace(/\\/g,'\\').replace(/"/g,'\\"')+'"'}
 $('appName').addEventListener('input',()=>{$('previewTitle').textContent=$('appName').value.trim()||'Ваше приложение'});
 $('idea').addEventListener('input',()=>{$('previewDescription').textContent=$('idea').value.trim()||'Здесь появится описание вашего будущего приложения.'});
 function buildProject(raw,idea){
@@ -83,7 +83,7 @@ function buildProject(raw,idea){
  '                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)',
  '                    Text("Ваше приложение готово к работе")',
  '                }.padding().frame(maxWidth: .infinity, alignment: .leading).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))',
- '                Text("Всего записей: \\\\(items.count)").font(.headline)',
+ '                Text("Всего записей: \\(items.count)").font(.headline)',
  '                Spacer()',
  '            }.padding().navigationTitle("Главная")',
  '        }',
@@ -97,7 +97,7 @@ function buildProject(raw,idea){
  '                if items.isEmpty {',
  '                    ContentUnavailableView("Пока пусто", systemImage: "tray", description: Text("Добавьте первую запись."))',
  '                }',
- '                ForEach(items, id: \\\\.self) { item in',
+ '                ForEach(items, id: \\.self) { item in',
  '                    Label(item, systemImage: "circle")',
  '                }',
  '                .onDelete { items.remove(atOffsets: $0) }',
@@ -125,7 +125,7 @@ function buildProject(raw,idea){
  '            VStack(spacing: 12) {',
  '                Image(systemName: "chart.bar.fill").font(.system(size: 42)).foregroundStyle(.blue)',
  '                Text("Всего записей").foregroundStyle(.secondary)',
- '                Text("\\\\(items.count)").font(.system(size: 54, weight: .bold))',
+ '                Text("\\(items.count)").font(.system(size: 54, weight: .bold))',
  '                Text("Количество элементов в вашем списке").font(.footnote).foregroundStyle(.secondary)',
  '            }.frame(maxWidth: .infinity, maxHeight: .infinity).padding().navigationTitle("Статистика")',
  '        }',
