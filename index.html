@@ -48,7 +48,21 @@ function swiftString(value){return value.replace(/\\/g,'\\').replace(/"/g,'\\"')
 function pbxQuote(value){return '"'+value.replace(/\\/g,'\\').replace(/"/g,'\\"')+'"'}
 $('appName').addEventListener('input',()=>{$('previewTitle').textContent=$('appName').value.trim()||'Ваше приложение'});
 $('idea').addEventListener('input',()=>{$('previewDescription').textContent=$('idea').value.trim()||'Здесь появится описание вашего будущего приложения.'});
+function detectAppProfile(idea){
+ const text=idea.toLowerCase();
+ const profiles=[
+  {keys:["курьер","достав","delivery"],singular:"доставку",plural:"Доставки",tab:"Доставки",empty:"Пока нет доставок",stat:"Всего доставок"},
+  {keys:["заказ","order"],singular:"заказ",plural:"Заказы",tab:"Заказы",empty:"Пока нет заказов",stat:"Всего заказов"},
+  {keys:["клиент","crm","контакт"],singular:"клиента",plural:"Клиенты",tab:"Клиенты",empty:"Пока нет клиентов",stat:"Всего клиентов"},
+  {keys:["товар","склад","каталог","product"],singular:"товар",plural:"Товары",tab:"Товары",empty:"Пока нет товаров",stat:"Всего товаров"},
+  {keys:["задач","task","планиров"],singular:"задачу",plural:"Задачи",tab:"Задачи",empty:"Пока нет задач",stat:"Всего задач"},
+  {keys:["привыч","habit","трениров","фитнес"],singular:"привычку",plural:"Привычки",tab:"Привычки",empty:"Пока нет привычек",stat:"Всего привычек"},
+  {keys:["замет","note","дневник"],singular:"заметку",plural:"Заметки",tab:"Заметки",empty:"Пока нет заметок",stat:"Всего заметок"}
+ ];
+ return profiles.find(p=>p.keys.some(k=>text.includes(k)))||{singular:"запись",plural:"Записи",tab:"Записи",empty:"Пока пусто",stat:"Всего записей"};
+}
 function buildProject(raw,idea){
+ const profile=detectAppProfile(idea);
  const name=safeName(raw), bundle='com.example.'+name.replace(/([a-z0-9])([A-Z])/g,'$1.$2').toLowerCase().replace(/[^a-z0-9.]/g,'').replace(/\.+/g,'.');
  const appSource=[
  'import SwiftUI','','@main',
@@ -60,13 +74,13 @@ function buildProject(raw,idea){
  ].join('\n');
  const viewSource=[
  'import SwiftUI','','struct ContentView: View {',
- '    @State private var items = ["Первая запись"]',
+ '    @State private var items: [String] = []',
  '    private let storageKey = "ios-builder-items-'+bundle+'"','','    var body: some View {',
  '        TabView {',
  '            HomeScreen(items: items)',
  '                .tabItem { Label("Главная", systemImage: "house") }',
  '            ItemsScreen(items: $items)',
- '                .tabItem { Label("Записи", systemImage: "list.bullet") }',
+ '                .tabItem { Label("'+profile.tab+'", systemImage: "list.bullet") }',
  '            StatsScreen(items: items)',
  '                .tabItem { Label("Статистика", systemImage: "chart.bar") }',
  '            SettingsScreen()',
@@ -95,7 +109,7 @@ function buildProject(raw,idea){
  '                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)',
  '                    Text("Ваше приложение готово к работе")',
  '                }.padding().frame(maxWidth: .infinity, alignment: .leading).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))',
- '                Text("Всего записей: \\(items.count)").font(.headline)',
+ '                Text("'+profile.stat+': \\(items.count)").font(.headline)',
  '                Spacer()',
  '            }.padding().navigationTitle("Главная")',
  '        }',
@@ -107,20 +121,20 @@ function buildProject(raw,idea){
  '        NavigationStack {',
  '            List {',
  '                if items.isEmpty {',
- '                    ContentUnavailableView("Пока пусто", systemImage: "tray", description: Text("Добавьте первую запись."))',
+ '                    ContentUnavailableView("'+profile.empty+'", systemImage: "tray", description: Text("Добавьте первую '+profile.singular+'."))',
  '                }',
  '                ForEach(Array(items.enumerated()), id: \\.offset) { _, item in',
  '                    Label(item, systemImage: "circle")',
  '                }',
  '                .onDelete { items.remove(atOffsets: $0) }',
  '            }',
- '            .navigationTitle("Мои записи")',
+ '            .navigationTitle("'+profile.plural+'")',
  '            .toolbar {',
  '                ToolbarItem(placement: .topBarTrailing) {',
  '                    Button { showAdd = true } label: { Image(systemName: "plus") }',
  '                }',
  '            }',
- '            .alert("Новая запись", isPresented: $showAdd) {',
+ '            .alert("Новая '+profile.singular+'", isPresented: $showAdd) {',
  '                TextField("Название", text: $newItem)',
  '                Button("Добавить") {',
  '                    let value = newItem.trimmingCharacters(in: .whitespacesAndNewlines)',
@@ -136,9 +150,9 @@ function buildProject(raw,idea){
  '        NavigationStack {',
  '            VStack(spacing: 12) {',
  '                Image(systemName: "chart.bar.fill").font(.system(size: 42)).foregroundStyle(.blue)',
- '                Text("Всего записей").foregroundStyle(.secondary)',
+ '                Text("'+profile.stat+'").foregroundStyle(.secondary)',
  '                Text("\\(items.count)").font(.system(size: 54, weight: .bold))',
- '                Text("Количество элементов в вашем списке").font(.footnote).foregroundStyle(.secondary)',
+ '                Text("Количество: '+profile.plural.toLowerCase()+'").font(.footnote).foregroundStyle(.secondary)',
  '            }.frame(maxWidth: .infinity, maxHeight: .infinity).padding().navigationTitle("Статистика")',
  '        }',
  '    }',
@@ -226,7 +240,7 @@ $('createBtn').addEventListener('click',()=>{
  generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+f.data).join('\n\n');
  $('codePreview').textContent=generated;
  $('output').style.display='block';
- $('toast').textContent='Проект Xcode создан: 4 вкладки, список с добавлением и удалением записей, сохранение данных между запусками, статистика и настройки.';
+ $('toast').textContent='Проект Xcode создан: раздел «'+detectAppProfile(idea).plural+'», добавление и удаление элементов, сохранение данных, статистика и настройки.';
 });
 
 function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
