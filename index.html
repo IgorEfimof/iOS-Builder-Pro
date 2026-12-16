@@ -92,7 +92,7 @@ function buildProject(raw,idea){
  '    static let description = "'+swiftString(idea)+'"',
  '}',''
  ].join('\n');
- const ids={project:'A10000000000000000000001',target:'A10000000000000000000002',group:'A10000000000000000000003',products:'A10000000000000000000004',appRef:'A10000000000000000000005',viewRef:'A10000000000000000000006',infoRef:'A10000000000000000000007',appBuild:'A10000000000000000000008',viewBuild:'A10000000000000000000009',infoBuild:'A1000000000000000000000A',sources:'A1000000000000000000000B',frameworks:'A1000000000000000000000C',resources:'A1000000000000000000000D',projectConfig:'A1000000000000000000000E',targetConfig:'A1000000000000000000000F',projectList:'A10000000000000000000010',targetList:'A10000000000000000000011'};
+ const ids={project:'A10000000000000000000001',productRef:'A10000000000000000000012',target:'A10000000000000000000002',group:'A10000000000000000000003',products:'A10000000000000000000004',appRef:'A10000000000000000000005',viewRef:'A10000000000000000000006',infoRef:'A10000000000000000000007',appBuild:'A10000000000000000000008',viewBuild:'A10000000000000000000009',infoBuild:'A1000000000000000000000A',sources:'A1000000000000000000000B',frameworks:'A1000000000000000000000C',resources:'A1000000000000000000000D',projectConfig:'A1000000000000000000000E',targetConfig:'A1000000000000000000000F',projectRelease:'A10000000000000000000013',targetRelease:'A10000000000000000000014',projectList:'A10000000000000000000010',targetList:'A10000000000000000000011'};
  const p=[
  '// !$*UTF8*$!',
  '{',
@@ -101,9 +101,10 @@ function buildProject(raw,idea){
  ' objectVersion = 56;',
  ' objects = {',
  ids.project+' = {isa = PBXProject; attributes = {BuildIndependentTargetsIn parallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {'+ids.target+' = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = '+ids.projectList+'; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = '+ids.group+'; productRefGroup = '+ids.products+'; projectDirPath = ""; projectRoot = ""; targets = ('+ids.target+',); };',
- ids.target+' = {isa = PBXNativeTarget; buildConfigurationList = '+ids.targetList+'; buildPhases = ('+ids.sources+','+ids.frameworks+','+ids.resources+',); buildRules = (); dependencies = (); name = '+pbxQuote(name)+'; productName = '+pbxQuote(name)+'; productReference = '+ids.products+'; productType = "com.apple.product-type.application"; };',
- ids.group+' = {isa = PBXGroup; children = ('+ids.appRef+','+ids.viewRef+','+ids.infoRef+','+ids.products+',); sourceTree = "<group>"; };',
- ids.products+' = {isa = PBXGroup; children = (); name = Products; sourceTree = "<group>"; };',
+ ids.target+' = {isa = PBXNativeTarget; buildConfigurationList = '+ids.targetList+'; buildPhases = ('+ids.sources+','+ids.frameworks+','+ids.resources+',); buildRules = (); dependencies = (); name = '+pbxQuote(name)+'; productName = '+pbxQuote(name)+'; productReference = '+ids.productRef+'; productType = "com.apple.product-type.application"; };',
+ ids.group+' = {isa = PBXGroup; children = ('+ids.appRef+','+ids.viewRef+','+ids.infoRef+','+ids.products+',); path = '+pbxQuote(name)+'; sourceTree = "<group>"; };',
+ ids.products+' = {isa = PBXGroup; children = ('+ids.productRef+',); name = Products; sourceTree = "<group>"; };',
+ ids.productRef+' = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = '+pbxQuote(name+'.app')+'; sourceTree = BUILT_PRODUCTS_DIR; };',
  ids.appRef+' = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };',
  ids.viewRef+' = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };',
  ids.infoRef+' = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfo.swift; sourceTree = "<group>"; };',
@@ -115,6 +116,8 @@ function buildProject(raw,idea){
  ids.resources+' = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };',
  ids.projectConfig+' = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Debug; };',
  ids.targetConfig+' = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = '+pbxQuote(raw)+'; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = '+pbxQuote(bundle)+'; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };',
+ ids.projectRelease+' = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Release; };',
+ ids.targetRelease+' = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = '+pbxQuote(raw)+'; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = '+pbxQuote(bundle)+'; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };',
  ids.projectList+' = {isa = XCConfigurationList; buildConfigurations = ('+ids.projectConfig+','+ids.projectConfig+'); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };',
  ids.targetList+' = {isa = XCConfigurationList; buildConfigurations = ('+ids.targetConfig+','+ids.targetConfig+'); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };',
  ' };',
