@@ -28,7 +28,7 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <label class="field" for="idea">Что должно делать приложение?</label><textarea id="idea" placeholder="Например: приложение для учёта заказов курьера, со списком доставок и экраном статистики."></textarea>
 <div class="hint">Подробно опишите экраны, функции и желаемый внешний вид.</div>
 <div class="actions"><button class="btn primary" id="createBtn">Создать SwiftUI основу</button><button class="btn secondary" id="resetBtn">Очистить</button></div>
-<div class="note">Сейчас создаётся исходный SwiftUI-шаблон без платного AI и сервера. Архив содержит исходник и инструкцию; это ещё не готовый IPA.</div>
+<div class="note">Сейчас создаётся локальный проект Xcode без платного AI и сервера. Архив содержит структуру .xcodeproj и три Swift-файла; это ещё не готовый IPA.</div>
 <div class="output" id="output"><label class="field">Предпросмотр исходного кода</label><pre id="codePreview"></pre><button class="btn secondary" id="downloadBtn">Скачать SwiftUI-проект ZIP</button><div class="toast" id="toast" role="status"></div></div>
 </section>
 <section class="panel preview-panel">
@@ -42,75 +42,138 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <script>
 const $=id=>document.getElementById(id);
 let generated='';
+let generatedFiles=[];
 function safeName(value){let s=value.trim().replace(/[^a-zA-Z0-9 ]/g,'').split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');return s||'MyFirstApp'}
-function swiftString(value){return value.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ')}
+function swiftString(value){return value.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ').replace(/\r/g,' ')}
+function pbxQuote(value){return '"'+value.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"'}
 $('appName').addEventListener('input',()=>{$('previewTitle').textContent=$('appName').value.trim()||'Ваше приложение'});
 $('idea').addEventListener('input',()=>{$('previewDescription').textContent=$('idea').value.trim()||'Здесь появится описание вашего будущего приложения.'});
+function buildProject(raw,idea){
+ const name=safeName(raw), bundle='com.example.'+name.replace(/([a-z0-9])([A-Z])/g,'$1.$2').toLowerCase().replace(/[^a-z0-9.]/g,'').replace(/\.+/g,'.');
+ const appSource=[
+ 'import SwiftUI','','@main',
+ 'struct '+name+'App: App {',
+ '    var body: some Scene {',
+ '        WindowGroup { ContentView() }',
+ '    }',
+ '}',''
+ ].join('\n');
+ const viewSource=[
+ 'import SwiftUI','','struct ContentView: View {',
+ '    @State private var showWelcome = false','','    var body: some View {',
+ '        NavigationStack {',
+ '            VStack(spacing: 20) {',
+ '                Image(systemName: "sparkles")',
+ '                    .font(.system(size: 48))',
+ '                    .foregroundStyle(.blue)',
+ '                Text(AppInfo.name)',
+ '                    .font(.largeTitle.bold())',
+ '                Text(AppInfo.description)',
+ '                    .font(.body)',
+ '                    .multilineTextAlignment(.center)',
+ '                    .foregroundStyle(.secondary)',
+ '                Button("Начать работу") { showWelcome = true }',
+ '                    .buttonStyle(.borderedProminent)',
+ '                    .alert("Приложение запущено", isPresented: $showWelcome) {',
+ '                        Button("Хорошо", role: .cancel) { }',
+ '                    } message: {',
+ '                        Text("Стартовый экран работает. Следующий этап — добавить функции приложения.")',
+ '                    }',
+ '            }',
+ '            .padding()',
+ '            .navigationTitle(AppInfo.name)',
+ '        }',
+ '    }',
+ '}','','#Preview { ContentView() }',''
+ ].join('\n');
+ const infoSource=[
+ 'import Foundation','','enum AppInfo {',
+ '    static let name = "'+swiftString(raw)+'"',
+ '    static let description = "'+swiftString(idea)+'"',
+ '}',''
+ ].join('\n');
+ const ids={project:'A10000000000000000000001',target:'A10000000000000000000002',group:'A10000000000000000000003',products:'A10000000000000000000004',appRef:'A10000000000000000000005',viewRef:'A10000000000000000000006',infoRef:'A10000000000000000000007',appBuild:'A10000000000000000000008',viewBuild:'A10000000000000000000009',infoBuild:'A1000000000000000000000A',sources:'A1000000000000000000000B',frameworks:'A1000000000000000000000C',resources:'A1000000000000000000000D',projectConfig:'A1000000000000000000000E',targetConfig:'A1000000000000000000000F',projectList:'A10000000000000000000010',targetList:'A10000000000000000000011'};
+ const p=[
+ '// !$*UTF8*$!',
+ '{',
+ ' archiveVersion = 1;',
+ ' classes = {};',
+ ' objectVersion = 56;',
+ ' objects = {',
+ ids.project+' = {isa = PBXProject; attributes = {BuildIndependentTargetsIn parallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {'+ids.target+' = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = '+ids.projectList+'; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = '+ids.group+'; productRefGroup = '+ids.products+'; projectDirPath = ""; projectRoot = ""; targets = ('+ids.target+',); };',
+ ids.target+' = {isa = PBXNativeTarget; buildConfigurationList = '+ids.targetList+'; buildPhases = ('+ids.sources+','+ids.frameworks+','+ids.resources+',); buildRules = (); dependencies = (); name = '+pbxQuote(name)+'; productName = '+pbxQuote(name)+'; productReference = '+ids.products+'; productType = "com.apple.product-type.application"; };',
+ ids.group+' = {isa = PBXGroup; children = ('+ids.appRef+','+ids.viewRef+','+ids.infoRef+','+ids.products+',); sourceTree = "<group>"; };',
+ ids.products+' = {isa = PBXGroup; children = (); name = Products; sourceTree = "<group>"; };',
+ ids.appRef+' = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };',
+ ids.viewRef+' = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };',
+ ids.infoRef+' = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfo.swift; sourceTree = "<group>"; };',
+ ids.appBuild+' = {isa = PBXBuildFile; fileRef = '+ids.appRef+'; };',
+ ids.viewBuild+' = {isa = PBXBuildFile; fileRef = '+ids.viewRef+'; };',
+ ids.infoBuild+' = {isa = PBXBuildFile; fileRef = '+ids.infoRef+'; };',
+ ids.sources+' = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ('+ids.appBuild+','+ids.viewBuild+','+ids.infoBuild+',); runOnlyForDeploymentPostprocessing = 0; };',
+ ids.frameworks+' = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };',
+ ids.resources+' = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };',
+ ids.projectConfig+' = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Debug; };',
+ ids.targetConfig+' = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = '+pbxQuote(raw)+'; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = '+pbxQuote(bundle)+'; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };',
+ ids.projectList+' = {isa = XCConfigurationList; buildConfigurations = ('+ids.projectConfig+','+ids.projectConfig+'); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };',
+ ids.targetList+' = {isa = XCConfigurationList; buildConfigurations = ('+ids.targetConfig+','+ids.targetConfig+'); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };',
+ ' };',
+ ' rootObject = '+ids.project+';',
+ '}',''
+ ].join('\n');
+ const readme=[
+ '# '+raw,'',
+ 'Готовый стартовый проект Xcode для iOS, созданный в iOS Builder Pro.','',
+ '## Открытие',
+ '1. Распакуйте архив на Mac.',
+ '2. Откройте файл '+name+'.xcodeproj в Xcode.',
+ '3. Выберите iPhone Simulator и нажмите Run.',
+ '',
+ 'В проект входят App.swift, ContentView.swift и AppInfo.swift.',
+ 'Минимальная версия iOS: 17.0. Интерфейс создан на SwiftUI.',
+ '',
+ 'Это рабочая стартовая основа проекта Xcode, а не готовый IPA.',
+ 'Для сборки и установки на физический iPhone потребуется Xcode и настройка подписи приложения.',
+ 'Генерация произвольных дополнительных экранов и функций по описанию будет следующим этапом.',''
+ ].join('\n');
+ return {name,files:[
+ {name:name+'.xcodeproj/project.pbxproj',data:p},
+ {name:name+'/App.swift',data:appSource},
+ {name:name+'/ContentView.swift',data:viewSource},
+ {name:name+'/AppInfo.swift',data:infoSource},
+ {name:name+'/README.md',data:readme}
+ ]};
+}
 $('createBtn').addEventListener('click',()=>{
- const raw=$('appName').value.trim()||'MyFirstApp', name=safeName(raw), idea=$('idea').value.trim()||'Моё новое приложение для iPhone';
- generated=`import SwiftUI
-
-@main
-struct ${name}App: App {
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-        }
-    }
-}
-
-struct ContentView: View {
-    @State private var showWelcome = false
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.blue)
-
-                Text("${swiftString(raw)}")
-                    .font(.largeTitle.bold())
-
-                Text("${swiftString(idea)}")
-                    .font(.body)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-
-                Button("Начать работу") {
-                    showWelcome = true
-                }
-                .buttonStyle(.borderedProminent)
-                .alert("Приложение запущено", isPresented: $showWelcome) {
-                    Button("Хорошо", role: .cancel) { }
-                } message: {
-                    Text("Стартовый экран работает. Следующий этап — добавить функции вашего приложения.")
-                }
-            }
-            .padding()
-            .navigationTitle("${swiftString(raw)}")
-        }
-    }
-}
-
-#Preview {
-    ContentView()
-}
-`;
- $('codePreview').textContent=generated;$('output').style.display='block';$('toast').textContent='Основа SwiftUI создана. Можно скачать файл.';
+ const raw=$('appName').value.trim()||'MyFirstApp';
+ const idea=$('idea').value.trim()||'Моё новое приложение для iPhone';
+ const project=buildProject(raw,idea);
+ generatedFiles=project.files;
+ generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+f.data).join('\n\n');
+ $('codePreview').textContent=generated;
+ $('output').style.display='block';
+ $('toast').textContent='Проект Xcode создан: 3 Swift-файла и конфигурация .xcodeproj.';
 });
+
 function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
 function u16(v){return [v&255,(v>>>8)&255]}
 function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]}
 function makeZip(files){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;for(const f of files){const n=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);const l=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...n,...d]);const h=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...n]);locals.push(l);centrals.push(h);offset+=l.length}const size=centrals.reduce((s,x)=>s+x.length,0);const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(size),...u32(offset),...u16(0)]);return new Blob([...locals,...centrals,end],{type:'application/zip'})}
 $('downloadBtn').addEventListener('click',()=>{
- if(!generated)return;
+ if(!generatedFiles.length)return;
  const appName=safeName($('appName').value||'MyFirstApp');
- const readme='# '+appName+'\n\nСтартовый исходный файл SwiftUI, созданный в iOS Builder Pro.\n\n## Как продолжить\n1. На Mac откройте Xcode и создайте новый проект iOS App с интерфейсом SwiftUI.\n2. Замените содержимое файла ContentView.swift исходником App.swift из этого архива.\n3. Если Xcode создал отдельный файл с @main, удалите из него дублирующую точку входа или удалите этот файл из проекта.\n4. Запустите проект в iOS Simulator.\n\nЭто исходный шаблон, не готовый IPA. Для сборки и установки на iPhone нужны Xcode и подходящая подпись приложения.\n';
- const blob=makeZip([{name:appName+'/App.swift',data:generated},{name:appName+'/README.md',data:readme}]);
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=appName+'-SwiftUI-Source.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('toast').textContent='ZIP-архив подготовлен для скачивания.';
+ const blob=makeZip(generatedFiles);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=appName+'-Xcode-Project.zip';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('toast').textContent='ZIP-проект Xcode подготовлен для скачивания.';
 });
-$('resetBtn').addEventListener('click',()=>{$('appName').value='';$('idea').value='';$('previewTitle').textContent='Ваше приложение';$('previewDescription').textContent='Здесь появится описание вашего будущего приложения.';$('output').style.display='none';generated='';});
+$('resetBtn').addEventListener('click',()=>{
+ $('appName').value='';$('idea').value='';
+ $('previewTitle').textContent='Ваше приложение';
+ $('previewDescription').textContent='Здесь появится описание вашего будущего приложения.';
+ $('output').style.display='none';generated='';generatedFiles=[];
+});
 </script>
 </body>
 </html>
