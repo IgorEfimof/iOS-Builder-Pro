@@ -12,7 +12,7 @@ The responsive interface in `index.html` currently provides:
 - An `.xcodeproj/project.pbxproj` project configuration with Debug and Release build configurations.
 - Separate `App.swift`, `ContentView.swift`, and `AppInfo.swift` source files.
 - A four-tab SwiftUI starter app: Home, Records, Statistics, and About.
-- A working records list with add/delete actions and automatically updated item count.
+- A working records list with add/delete actions, local persistence between launches, and automatically updated item count.
 - ZIP download without a paid AI service, VPS, or external API.
 
 ## Important limitations
