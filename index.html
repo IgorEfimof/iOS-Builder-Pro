@@ -27,7 +27,7 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <label class="field" for="webFiles">Файлы веб-приложения</label><input id="webFiles" type="file" multiple accept=".html,.htm,.css,.js,.json,.svg,.txt,.png,.jpg,.jpeg,.webp,.gif,.ico">
 <div class="hint" id="webFilesHint">Выберите index.html и ресурсы. Если выбираете файлы по отдельности, пути ресурсов из href/src будут восстановлены автоматически; при выборе папки структура сохранится.</div>
 <div class="actions"><button class="btn primary" id="convertBtn">Создать iOS-приложение из файлов</button></div>
-<div class="note">Создаётся проект Xcode с WKWebView: существующий интерфейс открывается внутри iOS-приложения. Сборка IPA и подпись выполняются отдельно в Xcode на Mac.</div>
+<div class="note">В ZIP будут два варианта: проект Xcode и PWA-версия для публикации на HTTPS и установки через Safari без Mac. Для PWA потребуется один раз разместить папку PWA на GitHub Pages или другом HTTPS-хостинге.</div>
 </section>
 <section class="panel">
 <h2>Новый iOS-проект</h2><p class="sub">Начните с описания вашего приложения.</p>
@@ -470,9 +470,31 @@ async function buildWebProject(raw,files){
    nativeIconAdded=true;
   }
  }
+ const pwaFiles=[];
+ if(indexFile){
+  let pwaHtml=await indexFile.text();
+  const manifestLink='<link rel="manifest" href="manifest.webmanifest">';
+  if(!/<link[^>]+rel=["'][^"']*manifest/i.test(pwaHtml))pwaHtml=pwaHtml.replace(/<\/head>/i,manifestLink+'\\n</head>');
+  const swScript='<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>';
+  if(!/serviceWorker\.register\(/i.test(pwaHtml))pwaHtml=pwaHtml.replace(/<\/body>/i,swScript+'\\n</body>');
+  pwaFiles.push({name:name+'/PWA/index.html',data:pwaHtml});
+  for(const file of resourceFiles){
+   const prefix=name+'/WebApp/';
+   if(file.name.startsWith(prefix)){
+    pwaFiles.push({name:name+'/PWA/'+file.name.slice(prefix.length),...(file.bytes?{bytes:file.bytes}:{data:file.data})});
+   }
+  }
+  const manifest={name:raw,short_name:raw.slice(0,12),start_url:'./',scope:'./',display:'standalone',background_color:'#ffffff',theme_color:'#10131d'};
+  if(appIconRef){
+   manifest.icons=[{src:appIconRef,sizes:'any',type: /\.svg$/i.test(appIconRef)?'image/svg+xml':'image/png'}];
+  }
+  pwaFiles.push({name:name+'/PWA/manifest.webmanifest',data:JSON.stringify(manifest,null,2)});
+  pwaFiles.push({name:name+'/PWA/sw.js',data:"const CACHE='ios-builder-pwa-v1';\\nconst SHELL=['./','./index.html','./manifest.webmanifest'];\\nself.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));\\nself.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));\\nself.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin)return;event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return response;})));});"});
+  pwaFiles.push({name:name+'/PWA/INSTALL.txt',data:'Установка на iPhone/iPad\\n1. Опубликуйте содержимое папки PWA на HTTPS-сайте (например, GitHub Pages).\\n2. Откройте адрес сайта в Safari на iPhone/iPad.\\n3. Нажмите «Поделиться» → «На экран Домой» → «Добавить».\\nДля обновления приложения опубликуйте новые файлы; при необходимости измените версию CACHE в sw.js.\\nПримечание: PWA работает без Mac и Xcode. Некоторые возможности iOS и фоновые функции ограничены правилами Safari.'});
+ }
  const iconReadme=nativeIconAdded?'Нативная иконка iOS создана из изображения веб-приложения (1024×1024 PNG).':'Нативная иконка iOS не создана: проверьте, что файл изображения, указанный в apple-touch-icon или icon, выбран вместе с index.html.';
  const readme={name:name+'/README.md',data:'# '+raw+'\\n\\nПроект iOS, созданный из существующего веб-приложения. Исходные HTML/CSS/JS-файлы находятся в папке WebApp и загружаются локально через WKWebView.\\n\\n'+iconReadme+'\\n\\nОткройте '+name+'.xcodeproj в Xcode на Mac. Минимальная версия iOS: 17.0. Для сборки IPA настройте подпись приложения. Сетевые запросы к API/Workers продолжают выполняться при наличии подключения к интернету.\\n'};
- return {files:[...base.files,...resourceFiles,readme]};
+ return {files:[...base.files,...resourceFiles,...pwaFiles,readme]};
 }
 $('convertBtn').addEventListener('click',async()=>{
  const files=importedWebFiles;
@@ -484,7 +506,7 @@ $('convertBtn').addEventListener('click',async()=>{
   const project=await buildWebProject(raw,files);
   generatedFiles=project.files;generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+(f.data||'[binary resource]')).join('\n\n');
   $('codePreview').textContent=generated;$('output').style.display='block';
-  $('toast').textContent='iOS-проект создан. В WebApp включено файлов: '+files.length+'. '+(project.files.some(f=>f.name.endsWith('/AppIcon.appiconset/AppIcon.png'))?'Нативная иконка iOS добавлена.':'Нативная иконка не найдена среди выбранных файлов.')+' Скачайте ZIP и откройте проект в Xcode.';
+  $('toast').textContent='iOS-проект создан. В WebApp включено файлов: '+files.length+'. '+(project.files.some(f=>f.name.endsWith('/AppIcon.appiconset/AppIcon.png'))?'Нативная иконка iOS добавлена.':'Нативная иконка не найдена среди выбранных файлов.')+' В архив добавлена также папка PWA для установки через Safari после публикации на HTTPS. Скачайте ZIP; для нативной сборки откройте Xcode-проект на Mac.';
  }catch(error){$('webFilesHint').textContent='Не удалось подготовить проект: '+error.message;}
  finally{button.disabled=false;button.textContent='Создать iOS-приложение из файлов';}
 });
