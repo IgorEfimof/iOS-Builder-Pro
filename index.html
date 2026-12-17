@@ -25,7 +25,7 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <section class="panel">
 <h2>Преобразовать веб-приложение</h2><p class="sub">Выберите файлы существующего HTML/CSS/JS-приложения. Нужен главный файл index.html.</p>
 <label class="field" for="webFiles">Файлы веб-приложения</label><input id="webFiles" type="file" multiple accept=".html,.htm,.css,.js,.json,.svg,.txt,.png,.jpg,.jpeg,.webp,.gif,.ico">
-<div class="hint" id="webFilesHint">Можно выбрать index.html, стили, скрипты и ресурсы.</div>
+<div class="hint" id="webFilesHint">Выберите index.html и остальные файлы. При выборе целой папки браузер сохранит структуру подпапок.</div>
 <div class="actions"><button class="btn primary" id="convertBtn">Создать iOS-приложение из файлов</button></div>
 <div class="note">Создаётся проект Xcode с WKWebView: существующий интерфейс открывается внутри iOS-приложения. Сборка IPA и подпись выполняются отдельно в Xcode на Mac.</div>
 </section>
@@ -388,7 +388,9 @@ async function buildWebProject(raw,files){
  const info=base.files.find(f=>f.name.endsWith('/App.swift'));
  const resourceFiles=[];
  for(const file of files){
-  const path=(file.webkitRelativePath||file.name).replace(/^.*?\//,'').replace(/\\/g,'/').split('/').filter(p=>p&&p!=='.'&&p!=='..').join('/');
+  const sourcePath=(file.webkitRelativePath||file.name).replace(/\\/g,'/');
+  const pathParts=sourcePath.split('/').filter(p=>p&&p!=='.'&&p!=='..');
+  const path=(file.webkitRelativePath&&pathParts.length>1?pathParts.slice(1):pathParts).join('/');
   if(!path)continue;
   const bytes=new Uint8Array(await file.arrayBuffer());
   resourceFiles.push({name:name+'/WebApp/'+path,bytes});
