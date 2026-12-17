@@ -65,11 +65,11 @@ function buildAppSpec(idea){
   ? fieldMatch[1].split(/[,;|]/).map(x=>x.trim()).filter(Boolean).slice(0,8)
   : [];
  const fieldNames=requestedFields.length
-  ? [requestedFields[0],requestedFields.slice(1).join(" / ") || profile.detailField]
+  ? requestedFields
   : [profile.titleField,profile.detailField];
- const fields=[
-  {id:"title",name:fieldNames[0],type:"string",required:true},
-  {id:"detail",name:fieldNames[1],type:"string",required:false}
+ const fields=fieldNames.map((field,index)=>({
+  id:"field_"+(index+1),name:field,type:"string",required:index===0
+ }));
  ];
  return {
   version:1,
