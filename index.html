@@ -25,7 +25,7 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <section class="panel">
 <h2>Преобразовать веб-приложение</h2><p class="sub">Выберите файлы существующего HTML/CSS/JS-приложения. Нужен главный файл index.html.</p>
 <label class="field" for="webFiles">Файлы веб-приложения</label><input id="webFiles" type="file" multiple accept=".html,.htm,.css,.js,.json,.svg,.txt,.png,.jpg,.jpeg,.webp,.gif,.ico">
-<div class="hint" id="webFilesHint">Выберите index.html и остальные файлы. При выборе целой папки браузер сохранит структуру подпапок.</div>
+<div class="hint" id="webFilesHint">Выберите index.html и ресурсы. Если выбираете файлы по отдельности, пути ресурсов из href/src будут восстановлены автоматически; при выборе папки структура сохранится.</div>
 <div class="actions"><button class="btn primary" id="convertBtn">Создать iOS-приложение из файлов</button></div>
 <div class="note">Создаётся проект Xcode с WKWebView: существующий интерфейс открывается внутри iOS-приложения. Сборка IPA и подпись выполняются отдельно в Xcode на Mac.</div>
 </section>
@@ -387,10 +387,33 @@ async function buildWebProject(raw,files){
  ].join('\n');
  const info=base.files.find(f=>f.name.endsWith('/App.swift'));
  const resourceFiles=[];
+ const indexFile=files.find(f=>f.name.toLowerCase()==='index.html');
+ const localRefs=new Map();
+ if(indexFile){
+  const html=await indexFile.text();
+  const attrPattern=/(?:href|src)\\s*=\\s*["']([^"'<>]+)["']/gi;
+  let match;
+  while((match=attrPattern.exec(html))){
+   let ref=match[1].trim();
+   if(!ref||/^(?:[a-z][a-z0-9+.-]*:|\\/\\/|#|\\?|data:)/i.test(ref))continue;
+   ref=ref.split(/[?#]/)[0];
+   try{ref=decodeURIComponent(ref)}catch{}
+   const parts=ref.replace(/\\\\/g,'/').split('/').filter(Boolean);
+   if(!parts.length||parts.some(p=>p==='.'||p==='..'))continue;
+   const path=parts.join('/');
+   const base=parts[parts.length-1].toLowerCase();
+   if(!localRefs.has(base))localRefs.set(base,new Set());
+   localRefs.get(base).add(path);
+  }
+ }
  for(const file of files){
-  const sourcePath=(file.webkitRelativePath||file.name).replace(/\\/g,'/');
+  const sourcePath=(file.webkitRelativePath||file.name).replace(/\\\\/g,'/');
   const pathParts=sourcePath.split('/').filter(p=>p&&p!=='.'&&p!=='..');
-  const path=(file.webkitRelativePath&&pathParts.length>1?pathParts.slice(1):pathParts).join('/');
+  let path=(file.webkitRelativePath&&pathParts.length>1?pathParts.slice(1):pathParts).join('/');
+  if(!file.webkitRelativePath){
+   const candidates=localRefs.get(file.name.toLowerCase());
+   if(candidates&&candidates.size===1)path=[...candidates][0];
+  }
   if(!path)continue;
   const bytes=new Uint8Array(await file.arrayBuffer());
   resourceFiles.push({name:name+'/WebApp/'+path,bytes});
