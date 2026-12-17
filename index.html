@@ -67,8 +67,16 @@ function buildAppSpec(idea){
  const fieldNames=requestedFields.length
   ? requestedFields
   : [profile.titleField,profile.detailField];
+ function inferFieldType(name){
+  const value=name.toLowerCase().replace(/ё/g,"е");
+  if(/телефон|мобильн|номер телефона|контактный телефон/.test(value))return "phone";
+  if(/e-?mail|электронн(ая|ой) почт|\bпочта\b/.test(value))return "email";
+  if(/дата|срок|день рождения/.test(value))return "date";
+  if(/количеств|сумма|цена|стоимост|вес|возраст|процент|скидк/.test(value))return "number";
+  return "string";
+ }
  const fields=fieldNames.map((field,index)=>({
-  id:"field_"+(index+1),name:field,type:"string",required:index===0
+  id:"field_"+(index+1),name:field,type:inferFieldType(field),required:index===0
  }));
  return {
   version:1,
@@ -142,11 +150,21 @@ function buildProject(raw,idea){
  '}','','struct AppField: Identifiable {',
  '    let id: String',
  '    let name: String',
+ '    let type: String',
  '    let required: Bool',
+ '    var keyboardType: UIKeyboardType {',
+ '        switch type {',
+ '        case "number": return .decimalPad',
+ '        case "phone": return .phonePad',
+ '        case "email": return .emailAddress',
+ '        case "date": return .numbersAndPunctuation',
+ '        default: return .default',
+ '        }',
+ '    }',
  '}',
  'enum AppSchema {',
  '    static let fields: [AppField] = [',
- ...appSpec.entities[0].fields.map(field=>'        AppField(id: "'+swiftString(field.id)+'", name: "'+swiftString(field.name)+'", required: '+(field.required?'true':'false')+')'),
+ ...appSpec.entities[0].fields.map(field=>'        AppField(id: "'+swiftString(field.id)+'", name: "'+swiftString(field.name)+'", type: "'+swiftString(field.type)+'", required: '+(field.required?'true':'false')+')'),
  '    ]',
  '    static let titleFieldID = "'+swiftString(appSpec.entities[0].fields[0].id)+'"',
  '}',
@@ -183,7 +201,7 @@ function buildProject(raw,idea){
  '                NavigationStack {',
  '                    Form {',
  '                        ForEach(AppSchema.fields) { field in',
- '                            TextField(field.name, text: binding(for: field))',
+ '                            TextField(field.name, text: binding(for: field)).keyboardType(field.keyboardType).textInputAutocapitalization(field.type == "email" ? .never : .sentences)',
  '                        }',
  '                    }',
  '                    .navigationTitle("'+profile.newTitle+'")',
