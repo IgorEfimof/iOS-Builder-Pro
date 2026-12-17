@@ -385,7 +385,6 @@ async function buildWebProject(raw,files){
  '    func updateUIView(_ uiView: WKWebView, context: Context) {}',
  '}',''
  ].join('\n');
- base.files=base.files.filter(f=>!f.name.endsWith('/AppInfo.swift'));
  const info=base.files.find(f=>f.name.endsWith('/App.swift'));
  const resourceFiles=[];
  for(const file of files){
