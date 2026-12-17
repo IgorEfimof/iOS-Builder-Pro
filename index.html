@@ -457,7 +457,7 @@ async function buildWebProject(raw,files){
  }
  let nativeIconAdded=false;
  if(appIconRef){
-  const iconPath=appIconRef.replace(/^\.\\//,'').toLowerCase();
+  const iconPath=appIconRef.replace(/^\.\//,'').toLowerCase();
   const iconBase=iconPath.split('/').pop();
   const iconMatches=files.filter(file=>{
    const selectedPath=(file.webkitRelativePath||file.name).replace(/\\/g,'/').toLowerCase();
