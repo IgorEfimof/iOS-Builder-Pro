@@ -23,6 +23,13 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <p class="intro">Опишите идею, задайте название проекта и получите основу приложения на SwiftUI. Проект можно скачать и продолжить развивать в Xcode.</p>
 <div class="workspace">
 <section class="panel">
+<h2>Преобразовать веб-приложение</h2><p class="sub">Выберите файлы существующего HTML/CSS/JS-приложения. Нужен главный файл index.html.</p>
+<label class="field" for="webFiles">Файлы веб-приложения</label><input id="webFiles" type="file" multiple accept=".html,.htm,.css,.js,.json,.svg,.txt,.png,.jpg,.jpeg,.webp,.gif,.ico">
+<div class="hint" id="webFilesHint">Можно выбрать index.html, стили, скрипты и ресурсы.</div>
+<div class="actions"><button class="btn primary" id="convertBtn">Создать iOS-приложение из файлов</button></div>
+<div class="note">Создаётся проект Xcode с WKWebView: существующий интерфейс открывается внутри iOS-приложения. Сборка IPA и подпись выполняются отдельно в Xcode на Mac.</div>
+</section>
+<section class="panel">
 <h2>Новый iOS-проект</h2><p class="sub">Начните с описания вашего приложения.</p>
 <label class="field" for="appName">Название приложения</label><input id="appName" maxlength="40" value="MyFirstApp" placeholder="Например, MyFirstApp">
 <label class="field" for="idea">Что должно делать приложение?</label><textarea id="idea" placeholder="Например: приложение для учёта заказов курьера, со списком доставок и экраном статистики."></textarea>
@@ -345,10 +352,69 @@ $('createBtn').addEventListener('click',()=>{
  $('toast').textContent='Проект Xcode создан: раздел «'+appSpec.primaryEntity.plural+'», поля: '+appSpec.entities[0].fields.map(f=>f.name).join(' и ')+'.';
 });
 
+let importedWebFiles=[];
+$('webFiles').addEventListener('change',()=>{
+ importedWebFiles=Array.from($('webFiles').files||[]);
+ $('webFilesHint').textContent=importedWebFiles.length
+  ? 'Выбрано файлов: '+importedWebFiles.length+' · '+(importedWebFiles.some(f=>f.name.toLowerCase()==='index.html')?'index.html найден':'не найден index.html')
+  : 'Можно выбрать index.html, стили, скрипты и ресурсы.';
+});
+async function buildWebProject(raw,files){
+ const name=safeName(raw),bundle='com.example.'+name.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const base=buildProject(raw,'Преобразовано из существующего HTML/CSS/JavaScript приложения.');
+ const pbx=base.files.find(f=>f.name.endsWith('.xcodeproj/project.pbxproj'));
+ const folderRef='B20000000000000000000001',folderBuild='B20000000000000000000002';
+ pbx.data=pbx.data
+  .replace('children = (A10000000000000000000005,A10000000000000000000006,A10000000000000000000007,A10000000000000000000004,);','children = (A10000000000000000000005,A10000000000000000000006,A10000000000000000000007,'+folderRef+',A10000000000000000000004,);')
+  .replace('A1000000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ();','A1000000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ('+folderBuild+',);')
+  .replace('A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };','A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };\n '+folderRef+' = {isa = PBXFileReference; lastKnownFileType = folder; path = WebApp; sourceTree = "<group>"; };\n '+folderBuild+' = {isa = PBXBuildFile; fileRef = '+folderRef+'; };');
+ const app=base.files.find(f=>f.name.endsWith('/ContentView.swift'));
+ app.data=[
+ 'import SwiftUI','import WebKit','','struct ContentView: View {',
+ '    var body: some View { WebAppView().ignoresSafeArea(edges: .bottom) }',
+ '}','','struct WebAppView: UIViewRepresentable {',
+ '    func makeUIView(context: Context) -> WKWebView {',
+ '        let view = WKWebView()',
+ '        view.isOpaque = false',
+ '        view.backgroundColor = .systemBackground',
+ '        if let file = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "WebApp") {',
+ '            view.loadFileURL(file, allowingReadAccessTo: file.deletingLastPathComponent())',
+ '        }',
+ '        return view',
+ '    }',
+ '    func updateUIView(_ uiView: WKWebView, context: Context) {}',
+ '}',''
+ ].join('\n');
+ base.files=base.files.filter(f=>!f.name.endsWith('/AppInfo.swift'));
+ const info=base.files.find(f=>f.name.endsWith('/App.swift'));
+ const resourceFiles=[];
+ for(const file of files){
+  const path=(file.webkitRelativePath||file.name).replace(/^.*?\//,'').replace(/\\/g,'/').split('/').filter(p=>p&&p!=='.'&&p!=='..').join('/');
+  if(!path)continue;
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  resourceFiles.push({name:name+'/WebApp/'+path,bytes});
+ }
+ const readme={name:name+'/README.md',data:'# '+raw+'\n\nПроект iOS, созданный из существующего веб-приложения. Исходные HTML/CSS/JS-файлы находятся в папке WebApp и загружаются локально через WKWebView.\n\nОткройте '+name+'.xcodeproj в Xcode на Mac. Минимальная версия iOS: 17.0. Для сборки IPA настройте подпись приложения. Сетевые запросы к API/Workers продолжают выполняться при наличии подключения к интернету.\n'};
+ return {files:[...base.files,...resourceFiles,readme]};
+}
+$('convertBtn').addEventListener('click',async()=>{
+ const files=importedWebFiles;
+ if(!files.length){$('webFilesHint').textContent='Сначала выберите файлы приложения.';return;}
+ if(!files.some(f=>f.name.toLowerCase()==='index.html')){$('webFilesHint').textContent='Не найден index.html. Выберите главный HTML-файл вместе с ресурсами.';return;}
+ const button=$('convertBtn');button.disabled=true;button.textContent='Подготовка проекта…';
+ try{
+  const raw=$('appName').value.trim()||'MyWebApp';
+  const project=await buildWebProject(raw,files);
+  generatedFiles=project.files;generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+(f.data||'[binary resource]')).join('\n\n');
+  $('codePreview').textContent=generated;$('output').style.display='block';
+  $('toast').textContent='iOS-проект создан. В WebApp включено файлов: '+files.length+'. Скачайте ZIP и откройте проект в Xcode.';
+ }catch(error){$('webFilesHint').textContent='Не удалось подготовить проект: '+error.message;}
+ finally{button.disabled=false;button.textContent='Создать iOS-приложение из файлов';}
+});
 function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
 function u16(v){return [v&255,(v>>>8)&255]}
 function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]}
-function makeZip(files){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;for(const f of files){const n=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);const l=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...n,...d]);const h=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...n]);locals.push(l);centrals.push(h);offset+=l.length}const size=centrals.reduce((s,x)=>s+x.length,0);const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(size),...u32(offset),...u16(0)]);return new Blob([...locals,...centrals,end],{type:'application/zip'})}
+function makeZip(files){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;for(const f of files){const n=enc.encode(f.name),d=f.bytes||enc.encode(f.data||''),crc=crc32(d);const l=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...n,...d]);const h=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...n]);locals.push(l);centrals.push(h);offset+=l.length}const size=centrals.reduce((s,x)=>s+x.length,0);const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(size),...u32(offset),...u16(0)]);return new Blob([...locals,...centrals,end],{type:'application/zip'})}
 $('downloadBtn').addEventListener('click',()=>{
  if(!generatedFiles.length)return;
  const appName=safeName($('appName').value||'MyFirstApp');
