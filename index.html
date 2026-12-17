@@ -527,7 +527,7 @@ async function publishPwaToGitHub(){
  const token=$('githubToken').value.trim();
  const status=$('githubPublishStatus');
  const button=$('publishGithubBtn');
- if(!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repo)){status.textContent='Укажите репозиторий в формате владелец/название.';return;}
+ if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)){status.textContent='Укажите репозиторий в формате владелец/название.';return;}
  if(!token){status.textContent='Введите временный токен GitHub.';return;}
  const prefix=safeName($('appName').value||'MyWebApp')+'/PWA/';
  const pwa=generatedFiles.filter(f=>f.name.startsWith(prefix)).map(f=>({path:f.name.slice(prefix.length),bytes:f.bytes||new TextEncoder().encode(f.data||'')}));
