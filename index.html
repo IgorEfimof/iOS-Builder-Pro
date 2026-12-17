@@ -44,8 +44,8 @@ const $=id=>document.getElementById(id);
 let generated='';
 let generatedFiles=[];
 function safeName(value){let s=value.trim().replace(/[^a-zA-Z0-9 ]/g,'').split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');return s||'MyFirstApp'}
-function swiftString(value){return value.replace(/\\/g,'\\').replace(/"/g,'\\"').replace(/\n/g,' ').replace(/\r/g,' ')}
-function pbxQuote(value){return '"'+value.replace(/\\/g,'\\').replace(/"/g,'\\"')+'"'}
+function swiftString(value){return value.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ').replace(/\r/g,' ')}
+function pbxQuote(value){return '"'+value.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"'}
 $('appName').addEventListener('input',()=>{$('previewTitle').textContent=$('appName').value.trim()||'Ваше приложение'});
 $('idea').addEventListener('input',()=>{$('previewDescription').textContent=$('idea').value.trim()||'Здесь появится описание вашего будущего приложения.'});
 function detectAppProfile(idea){
