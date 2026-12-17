@@ -60,7 +60,7 @@ function buildAppSpec(idea){
   {id:"notes",keys:["замет","note","дневник"],singular:"заметку",newTitle:"Новая заметка",titleField:"Заголовок заметки",detailField:"Текст заметки",addHint:"Добавьте первую заметку.",plural:"Заметки",tab:"Заметки",empty:"Пока нет заметок",stat:"Всего заметок"}
  ];
  const profile=profiles.find(p=>p.keys.some(k=>text.includes(k)))||{id:"generic",singular:"запись",newTitle:"Новая запись",titleField:"Название",detailField:"Дополнительная информация",addHint:"Добавьте первую запись.",plural:"Записи",tab:"Записи",empty:"Пока пусто",stat:"Всего записей"};
- const fieldMatch=idea.match(/(?:поля|поля записи|с полями)\\s*[:：-]\\s*([^.!?\\n]+)/i);
+ const fieldMatch=idea.match(/(?:поля записи|поля|с полями)\s*[:：-]\s*([^.!?\n]+)/i);
  const requestedFields=fieldMatch
   ? fieldMatch[1].split(/[,;|]/).map(x=>x.trim()).filter(Boolean).slice(0,8)
   : [];
