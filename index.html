@@ -48,21 +48,40 @@ function swiftString(value){return value.replace(/\\/g,'\\\\').replace(/"/g,'\\"
 function pbxQuote(value){return '"'+value.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"'}
 $('appName').addEventListener('input',()=>{$('previewTitle').textContent=$('appName').value.trim()||'Ваше приложение'});
 $('idea').addEventListener('input',()=>{$('previewDescription').textContent=$('idea').value.trim()||'Здесь появится описание вашего будущего приложения.'});
-function detectAppProfile(idea){
+function buildAppSpec(idea){
  const text=idea.toLowerCase();
  const profiles=[
-  {keys:["курьер","достав","delivery"],singular:"доставку",newTitle:"Новая доставка",titleField:"Получатель",detailField:"Адрес доставки",addHint:"Добавьте первую доставку.",plural:"Доставки",tab:"Доставки",empty:"Пока нет доставок",stat:"Всего доставок"},
-  {keys:["заказ","order"],singular:"заказ",newTitle:"Новый заказ",titleField:"Номер заказа",detailField:"Клиент или сумма",addHint:"Добавьте первый заказ.",plural:"Заказы",tab:"Заказы",empty:"Пока нет заказов",stat:"Всего заказов"},
-  {keys:["клиент","crm","контакт"],singular:"клиента",newTitle:"Новый клиент",titleField:"Имя клиента",detailField:"Телефон или email",addHint:"Добавьте первого клиента.",plural:"Клиенты",tab:"Клиенты",empty:"Пока нет клиентов",stat:"Всего клиентов"},
-  {keys:["товар","склад","каталог","product"],singular:"товар",newTitle:"Новый товар",titleField:"Название товара",detailField:"Артикул или количество",addHint:"Добавьте первый товар.",plural:"Товары",tab:"Товары",empty:"Пока нет товаров",stat:"Всего товаров"},
-  {keys:["задач","task","планиров"],singular:"задачу",newTitle:"Новая задача",titleField:"Название задачи",detailField:"Срок или приоритет",addHint:"Добавьте первую задачу.",plural:"Задачи",tab:"Задачи",empty:"Пока нет задач",stat:"Всего задач"},
-  {keys:["привыч","habit","трениров","фитнес"],singular:"привычку",newTitle:"Новая привычка",titleField:"Название привычки",detailField:"Частота",addHint:"Добавьте первую привычку.",plural:"Привычки",tab:"Привычки",empty:"Пока нет привычек",stat:"Всего привычек"},
-  {keys:["замет","note","дневник"],singular:"заметку",newTitle:"Новая заметка",titleField:"Заголовок заметки",detailField:"Текст заметки",addHint:"Добавьте первую заметку.",plural:"Заметки",tab:"Заметки",empty:"Пока нет заметок",stat:"Всего заметок"}
+  {id:"delivery",keys:["курьер","достав","delivery"],singular:"доставку",newTitle:"Новая доставка",titleField:"Получатель",detailField:"Адрес доставки",addHint:"Добавьте первую доставку.",plural:"Доставки",tab:"Доставки",empty:"Пока нет доставок",stat:"Всего доставок"},
+  {id:"orders",keys:["заказ","order"],singular:"заказ",newTitle:"Новый заказ",titleField:"Номер заказа",detailField:"Клиент или сумма",addHint:"Добавьте первый заказ.",plural:"Заказы",tab:"Заказы",empty:"Пока нет заказов",stat:"Всего заказов"},
+  {id:"clients",keys:["клиент","crm","контакт"],singular:"клиента",newTitle:"Новый клиент",titleField:"Имя клиента",detailField:"Телефон или email",addHint:"Добавьте первого клиента.",plural:"Клиенты",tab:"Клиенты",empty:"Пока нет клиентов",stat:"Всего клиентов"},
+  {id:"inventory",keys:["товар","склад","каталог","product"],singular:"товар",newTitle:"Новый товар",titleField:"Название товара",detailField:"Артикул или количество",addHint:"Добавьте первый товар.",plural:"Товары",tab:"Товары",empty:"Пока нет товаров",stat:"Всего товаров"},
+  {id:"tasks",keys:["задач","task","планиров"],singular:"задачу",newTitle:"Новая задача",titleField:"Название задачи",detailField:"Срок или приоритет",addHint:"Добавьте первую задачу.",plural:"Задачи",tab:"Задачи",empty:"Пока нет задач",stat:"Всего задач"},
+  {id:"habits",keys:["привыч","habit","трениров","фитнес"],singular:"привычку",newTitle:"Новая привычка",titleField:"Название привычки",detailField:"Частота",addHint:"Добавьте первую привычку.",plural:"Привычки",tab:"Привычки",empty:"Пока нет привычек",stat:"Всего привычек"},
+  {id:"notes",keys:["замет","note","дневник"],singular:"заметку",newTitle:"Новая заметка",titleField:"Заголовок заметки",detailField:"Текст заметки",addHint:"Добавьте первую заметку.",plural:"Заметки",tab:"Заметки",empty:"Пока нет заметок",stat:"Всего заметок"}
  ];
- return profiles.find(p=>p.keys.some(k=>text.includes(k)))||{singular:"запись",newTitle:"Новая запись",titleField:"Название",detailField:"Дополнительная информация",addHint:"Добавьте первую запись.",plural:"Записи",tab:"Записи",empty:"Пока пусто",stat:"Всего записей"};
+ const profile=profiles.find(p=>p.keys.some(k=>text.includes(k)))||{id:"generic",singular:"запись",newTitle:"Новая запись",titleField:"Название",detailField:"Дополнительная информация",addHint:"Добавьте первую запись.",plural:"Записи",tab:"Записи",empty:"Пока пусто",stat:"Всего записей"};
+ const fields=[
+  {id:"title",name:profile.titleField,type:"string",required:true},
+  {id:"detail",name:profile.detailField,type:"string",required:false}
+ ];
+ return {
+  version:1,
+  source:"local-rules",
+  app:{description:idea},
+  entities:[{id:profile.id,name:profile.plural,singular:profile.singular,fields}],
+  screens:[
+   {id:"home",type:"dashboard",title:"Главная",dataSource:profile.id},
+   {id:"records",type:"list",title:profile.tab,dataSource:profile.id,actions:["create","delete"]},
+   {id:"statistics",type:"statistics",title:"Статистика",dataSource:profile.id},
+   {id:"settings",type:"settings",title:"О приложении"}
+  ],
+  primaryEntity:profile
+ };
 }
+function detectAppProfile(idea){return buildAppSpec(idea).primaryEntity;}
 function buildProject(raw,idea){
- const profile=detectAppProfile(idea);
+ const appSpec=buildAppSpec(idea);
+ const profile=appSpec.primaryEntity;
  const name=safeName(raw), bundle='com.example.'+name.replace(/([a-z0-9])([A-Z])/g,'$1.$2').toLowerCase().replace(/[^a-z0-9.]/g,'').replace(/\.+/g,'.');
  const appSource=[
  'import SwiftUI','','@main',
@@ -255,12 +274,14 @@ const infoSource=[
 $('createBtn').addEventListener('click',()=>{
  const raw=$('appName').value.trim()||'MyFirstApp';
  const idea=$('idea').value.trim()||'Моё новое приложение для iPhone';
+ const appSpec=buildAppSpec(idea);
  const project=buildProject(raw,idea);
  generatedFiles=project.files;
+ generatedFiles.push({name:'AppSchema.json',data:JSON.stringify(appSpec,null,2)});
  generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+f.data).join('\n\n');
  $('codePreview').textContent=generated;
  $('output').style.display='block';
- $('toast').textContent='Проект Xcode создан: раздел «'+detectAppProfile(idea).plural+'», добавление и удаление элементов, сохранение данных, статистика и настройки.';
+ $('toast').textContent='Проект Xcode создан: раздел «'+appSpec.primaryEntity.plural+'», добавление и удаление элементов, сохранение данных, статистика и настройки.';
 });
 
 function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
