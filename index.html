@@ -60,13 +60,20 @@ function buildAppSpec(idea){
   {id:"notes",keys:["замет","note","дневник"],singular:"заметку",newTitle:"Новая заметка",titleField:"Заголовок заметки",detailField:"Текст заметки",addHint:"Добавьте первую заметку.",plural:"Заметки",tab:"Заметки",empty:"Пока нет заметок",stat:"Всего заметок"}
  ];
  const profile=profiles.find(p=>p.keys.some(k=>text.includes(k)))||{id:"generic",singular:"запись",newTitle:"Новая запись",titleField:"Название",detailField:"Дополнительная информация",addHint:"Добавьте первую запись.",plural:"Записи",tab:"Записи",empty:"Пока пусто",stat:"Всего записей"};
+ const fieldMatch=idea.match(/(?:поля|поля записи|с полями)\\s*[:：-]\\s*([^.!?\\n]+)/i);
+ const requestedFields=fieldMatch
+  ? fieldMatch[1].split(/[,;|]/).map(x=>x.trim()).filter(Boolean).slice(0,8)
+  : [];
+ const fieldNames=requestedFields.length
+  ? [requestedFields[0],requestedFields.slice(1).join(" / ") || profile.detailField]
+  : [profile.titleField,profile.detailField];
  const fields=[
-  {id:"title",name:profile.titleField,type:"string",required:true},
-  {id:"detail",name:profile.detailField,type:"string",required:false}
+  {id:"title",name:fieldNames[0],type:"string",required:true},
+  {id:"detail",name:fieldNames[1],type:"string",required:false}
  ];
  return {
   version:1,
-  source:"local-rules",
+  source:requestedFields.length?"local-rules+explicit-fields":"local-rules",
   app:{description:idea},
   entities:[{id:profile.id,name:profile.plural,singular:profile.singular,fields}],
   screens:[
@@ -281,7 +288,7 @@ $('createBtn').addEventListener('click',()=>{
  generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+f.data).join('\n\n');
  $('codePreview').textContent=generated;
  $('output').style.display='block';
- $('toast').textContent='Проект Xcode создан: раздел «'+appSpec.primaryEntity.plural+'», добавление и удаление элементов, сохранение данных, статистика и настройки.';
+ $('toast').textContent='Проект Xcode создан: раздел «'+appSpec.primaryEntity.plural+'», поля: '+appSpec.entities[0].fields.map(f=>f.name).join(' и ')+'.';
 });
 
 function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
