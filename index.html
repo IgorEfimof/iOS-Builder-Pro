@@ -28,6 +28,16 @@ h1{font-size:clamp(29px,5vw,46px);line-height:1.08;letter-spacing:-1.6px;margin:
 <div class="hint" id="webFilesHint">Выберите index.html и ресурсы. Если выбираете файлы по отдельности, пути ресурсов из href/src будут восстановлены автоматически; при выборе папки структура сохранится.</div>
 <div class="actions"><button class="btn primary" id="convertBtn">Создать iOS-приложение из файлов</button></div>
 <div class="note">В ZIP будут два варианта: проект Xcode и PWA-версия для публикации на HTTPS и установки через Safari без Mac. Для PWA потребуется один раз разместить папку PWA на GitHub Pages или другом HTTPS-хостинге.</div>
+<div class="note" style="margin-top:14px">После подготовки проекта можно отправить PWA прямо в ваш GitHub-репозиторий. Токен используется только во время публикации и не сохраняется.</div>
+<div id="githubPublish" style="display:none;margin-top:16px">
+<label class="field" for="githubRepo">GitHub-репозиторий (владелец/название)</label>
+<input id="githubRepo" autocomplete="off" placeholder="например: IgorEfimof/MyApp">
+<label class="field" for="githubToken">Временный Fine-grained Personal Access Token</label>
+<input id="githubToken" type="password" autocomplete="off" placeholder="github_pat_…" spellcheck="false">
+<div class="hint">Токен создаётся только для выбранного репозитория: Contents — Read and write; Workflows — Read and write. Не включайте доступ ко всем репозиториям. Токен не записывается в настройки или файлы.</div>
+<div class="actions"><button class="btn primary" id="publishGithubBtn">Опубликовать PWA в GitHub</button></div>
+<div class="hint" id="githubPublishStatus" role="status"></div>
+</div>
 </section>
 <section class="panel">
 <h2>Новый iOS-проект</h2><p class="sub">Начните с описания вашего приложения.</p>
@@ -508,9 +518,47 @@ $('convertBtn').addEventListener('click',async()=>{
   generatedFiles=project.files;generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+(f.data||'[binary resource]')).join('\n\n');
   $('codePreview').textContent=generated;$('output').style.display='block';
   $('toast').textContent='iOS-проект создан. В WebApp включено файлов: '+files.length+'. '+(project.files.some(f=>f.name.endsWith('/AppIcon.appiconset/AppIcon.png'))?'Нативная иконка iOS добавлена.':'Нативная иконка не найдена среди выбранных файлов.')+' В архив добавлена также папка PWA для установки через Safari после публикации на HTTPS. Скачайте ZIP; для нативной сборки откройте Xcode-проект на Mac.';
+  $('githubPublish').style.display='block';$('githubPublishStatus').textContent='Проект готов. Укажите репозиторий и временный токен, чтобы опубликовать PWA без скачивания ZIP.';
  }catch(error){$('webFilesHint').textContent='Не удалось подготовить проект: '+error.message;}
  finally{button.disabled=false;button.textContent='Создать iOS-приложение из файлов';}
 });
+async function publishPwaToGitHub(){
+ const repo=$('githubRepo').value.trim();
+ const token=$('githubToken').value.trim();
+ const status=$('githubPublishStatus');
+ const button=$('publishGithubBtn');
+ if(!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repo)){status.textContent='Укажите репозиторий в формате владелец/название.';return;}
+ if(!token){status.textContent='Введите временный токен GitHub.';return;}
+ const prefix=safeName($('appName').value||'MyWebApp')+'/PWA/';
+ const pwa=generatedFiles.filter(f=>f.name.startsWith(prefix)).map(f=>({path:f.name.slice(prefix.length),bytes:f.bytes||new TextEncoder().encode(f.data||'')}));
+ if(!pwa.some(f=>f.path==='index.html')){status.textContent='В готовом проекте не найдена PWA-версия.';return;}
+ button.disabled=true;button.textContent='Публикация…';status.textContent='Проверяю доступ к репозиторию…';
+ const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'};
+ const api='https://api.github.com/repos/'+repo;
+ try{
+  const repoResponse=await fetch(api,{headers});
+  const repoData=await repoResponse.json();
+  if(!repoResponse.ok)throw new Error(repoData.message||'Не удалось открыть репозиторий.');
+  const branch=repoData.default_branch||'main';
+  for(let i=0;i<pwa.length;i++){
+   const file=pwa[i],path=file.path.split('/').map(encodeURIComponent).join('/');
+   status.textContent='Загружаю файлы: '+(i+1)+' из '+pwa.length+'…';
+   const existing=await fetch(api+'/contents/'+path+'?ref='+encodeURIComponent(branch),{headers});
+   let sha;
+   if(existing.ok){const data=await existing.json();sha=data.sha;}
+   else if(existing.status!==404){const data=await existing.json();throw new Error(data.message||('Не удалось проверить '+file.path));}
+   let binary='';for(let offset=0;offset<file.bytes.length;offset+=0x8000)binary+=String.fromCharCode(...file.bytes.subarray(offset,Math.min(offset+0x8000,file.bytes.length)));
+   const payload={message:'Publish PWA: '+file.path,content:btoa(binary),branch};
+   if(sha)payload.sha=sha;
+   const response=await fetch(api+'/contents/'+path,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.message||('GitHub не принял файл '+file.path));
+  }
+  status.textContent='Готово: PWA загружена в '+repo+'. GitHub Actions начнёт публикацию. Проверьте вкладку Actions и Settings → Pages.';
+ }catch(error){status.textContent='Публикация остановлена: '+error.message+'. Проверьте права токена и доступ к репозиторию.';}
+ finally{$('githubToken').value='';button.disabled=false;button.textContent='Опубликовать PWA в GitHub';}
+}
+$('publishGithubBtn').addEventListener('click',publishPwaToGitHub);
 function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^-1)>>>0}
 function u16(v){return [v&255,(v>>>8)&255]}
 function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]}
