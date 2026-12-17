@@ -70,7 +70,6 @@ function buildAppSpec(idea){
  const fields=fieldNames.map((field,index)=>({
   id:"field_"+(index+1),name:field,type:"string",required:index===0
  }));
- ];
  return {
   version:1,
   source:requestedFields.length?"local-rules+explicit-fields":"local-rules",
@@ -157,7 +156,7 @@ function buildProject(raw,idea){
  '}','','struct ItemsScreen: View {',
  '    @Binding var items: [AppRecord]',
  '    @State private var draft: [String: String] = [:]',
- '    @State private var showAdd = false','',''    var body: some View {',
+ '    @State private var showAdd = false','','    var body: some View {',
  '        NavigationStack {',
  '            List {',
  '                if items.isEmpty {',
@@ -196,7 +195,7 @@ function buildProject(raw,idea){
  '                                let title = cleaned[AppSchema.titleFieldID] ?? ""',
  '                                if !title.isEmpty { items.append(AppRecord(values: cleaned)) }',
  '                                clearForm()',
- '                            }.disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)',
+ '                            }.disabled((draft[AppSchema.titleFieldID] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)',
  '                        }',
  '                    }',
  '                }',
