@@ -364,10 +364,12 @@ async function buildWebProject(raw,files){
  const base=buildProject(raw,'Преобразовано из существующего HTML/CSS/JavaScript приложения.');
  const pbx=base.files.find(f=>f.name.endsWith('.xcodeproj/project.pbxproj'));
  const folderRef='B20000000000000000000001',folderBuild='B20000000000000000000002';
+ const assetRef='B20000000000000000000003',assetBuild='B20000000000000000000004';
  pbx.data=pbx.data
-  .replace('children = (A10000000000000000000005,A10000000000000000000006,A10000000000000000000007,A10000000000000000000004,);','children = (A10000000000000000000005,A10000000000000000000006,A10000000000000000000007,'+folderRef+',A10000000000000000000004,);')
-  .replace('A1000000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ();','A1000000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ('+folderBuild+',);')
-  .replace('A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };','A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };\n '+folderRef+' = {isa = PBXFileReference; lastKnownFileType = folder; path = WebApp; sourceTree = "<group>"; };\n '+folderBuild+' = {isa = PBXBuildFile; fileRef = '+folderRef+'; };');
+  .replace('children = (A10000000000000000000005,A10000000000000000000006,A10000000000000000000007,A10000000000000000000004,);','children = (A10000000000000000000005,A10000000000000000000006,A10000000000000000000007,'+folderRef+','+assetRef+',A10000000000000000000004,);')
+  .replace('A1000000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ();','A1000000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ('+folderBuild+','+assetBuild+',);')
+  .replace('A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };','A1000000000000000000000A = {isa = PBXBuildFile; fileRef = A10000000000000000000007; };\\n '+folderRef+' = {isa = PBXFileReference; lastKnownFileType = folder; path = WebApp; sourceTree = "<group>"; };\\n '+folderBuild+' = {isa = PBXBuildFile; fileRef = '+folderRef+'; };\\n '+assetRef+' = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };\\n '+assetBuild+' = {isa = PBXBuildFile; fileRef = '+assetRef+'; };');
+ pbx.data=pbx.data.replaceAll('GENERATE_INFOPLIST_FILE = YES;','GENERATE_INFOPLIST_FILE = YES; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;');
  const app=base.files.find(f=>f.name.endsWith('/ContentView.swift'));
  app.data=[
  'import SwiftUI','import WebKit','','struct ContentView: View {',
@@ -389,6 +391,41 @@ async function buildWebProject(raw,files){
  const resourceFiles=[];
  const indexFile=files.find(f=>f.name.toLowerCase()==='index.html');
  const localRefs=new Map();
+ let appIconRef='';
+ if(indexFile){
+  const htmlForIcon=await indexFile.text();
+  const linkTags=htmlForIcon.match(/<link\\b[^>]*>/gi)||[];
+  for(const tag of linkTags){
+   const rel=(tag.match(/\\brel\\s*=\\s*["']([^"']+)["']/i)||[])[1]||'';
+   if(!rel.toLowerCase().split(/\\s+/).some(value=>value==='apple-touch-icon'||value==='icon'))continue;
+   const href=(tag.match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)||[])[1]||'';
+   if(!href||href.startsWith('/')||href.startsWith('//')||/^[a-z][a-z0-9+.-]*:/i.test(href))continue;
+   appIconRef=decodeURIComponent(href.split(/[?#]/)[0].replace(/\\\\/g,'/'));
+   if(rel.toLowerCase().includes('apple-touch-icon'))break;
+  }
+ }
+ async function makeNativeAppIcon(file){
+  const url=URL.createObjectURL(file);
+  try{
+   const img=await new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error('Не удалось прочитать изображение иконки.'));
+    image.src=url;
+   });
+   const canvas=document.createElement('canvas');
+   canvas.width=1024;canvas.height=1024;
+   const context=canvas.getContext('2d');
+   if(!context)throw new Error('Браузер не поддерживает обработку иконки.');
+   context.fillStyle='#ffffff';context.fillRect(0,0,1024,1024);
+   const side=Math.min(img.naturalWidth,img.naturalHeight);
+   const sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2;
+   context.drawImage(img,sx,sy,side,side,0,0,1024,1024);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob)throw new Error('Не удалось подготовить PNG для iOS.');
+   return new Uint8Array(await blob.arrayBuffer());
+  }finally{URL.revokeObjectURL(url);}
+ }
  if(indexFile){
   const html=await indexFile.text();
   const attrPattern=/(?:href|src)\s*=\s*["']([^"'<>]+)["']/gi;
@@ -418,7 +455,23 @@ async function buildWebProject(raw,files){
   const bytes=new Uint8Array(await file.arrayBuffer());
   resourceFiles.push({name:name+'/WebApp/'+path,bytes});
  }
- const readme={name:name+'/README.md',data:'# '+raw+'\n\nПроект iOS, созданный из существующего веб-приложения. Исходные HTML/CSS/JS-файлы находятся в папке WebApp и загружаются локально через WKWebView.\n\nОткройте '+name+'.xcodeproj в Xcode на Mac. Минимальная версия iOS: 17.0. Для сборки IPA настройте подпись приложения. Сетевые запросы к API/Workers продолжают выполняться при наличии подключения к интернету.\n'};
+ let nativeIconAdded=false;
+ if(appIconRef){
+  const iconPath=appIconRef.replace(/^\\.\\//,'').toLowerCase();
+  const iconBase=iconPath.split('/').pop();
+  const iconMatches=files.filter(file=>{
+   const selectedPath=(file.webkitRelativePath||file.name).replace(/\\\\/g,'/').toLowerCase();
+   return selectedPath.endsWith('/'+iconPath)||selectedPath===iconPath||file.name.toLowerCase()===iconBase;
+  });
+  if(iconMatches.length===1&&/\\.(png|jpe?g|webp)$/i.test(iconMatches[0].name)){
+   const iconBytes=await makeNativeAppIcon(iconMatches[0]);
+   resourceFiles.push({name:name+'/Assets.xcassets/AppIcon.appiconset/AppIcon.png',bytes:iconBytes});
+   resourceFiles.push({name:name+'/Assets.xcassets/AppIcon.appiconset/Contents.json',data:JSON.stringify({images:[{filename:'AppIcon.png',idiom:'universal',platform:'ios',size:'1024x1024'}],info:{author:'xcode',version:1}},null,2)});
+   nativeIconAdded=true;
+  }
+ }
+ const iconReadme=nativeIconAdded?'Нативная иконка iOS создана из изображения веб-приложения (1024×1024 PNG).':'Нативная иконка iOS не создана: проверьте, что файл изображения, указанный в apple-touch-icon или icon, выбран вместе с index.html.';
+ const readme={name:name+'/README.md',data:'# '+raw+'\\n\\nПроект iOS, созданный из существующего веб-приложения. Исходные HTML/CSS/JS-файлы находятся в папке WebApp и загружаются локально через WKWebView.\\n\\n'+iconReadme+'\\n\\nОткройте '+name+'.xcodeproj в Xcode на Mac. Минимальная версия iOS: 17.0. Для сборки IPA настройте подпись приложения. Сетевые запросы к API/Workers продолжают выполняться при наличии подключения к интернету.\\n'};
  return {files:[...base.files,...resourceFiles,readme]};
 }
 $('convertBtn').addEventListener('click',async()=>{
@@ -431,7 +484,7 @@ $('convertBtn').addEventListener('click',async()=>{
   const project=await buildWebProject(raw,files);
   generatedFiles=project.files;generated=generatedFiles.map(f=>'// FILE: '+f.name+'\n'+(f.data||'[binary resource]')).join('\n\n');
   $('codePreview').textContent=generated;$('output').style.display='block';
-  $('toast').textContent='iOS-проект создан. В WebApp включено файлов: '+files.length+'. Скачайте ZIP и откройте проект в Xcode.';
+  $('toast').textContent='iOS-проект создан. В WebApp включено файлов: '+files.length+'. '+(project.files.some(f=>f.name.endsWith('/AppIcon.appiconset/AppIcon.png'))?'Нативная иконка iOS добавлена.':'Нативная иконка не найдена среди выбранных файлов.')+' Скачайте ZIP и откройте проект в Xcode.';
  }catch(error){$('webFilesHint').textContent='Не удалось подготовить проект: '+error.message;}
  finally{button.disabled=false;button.textContent='Создать iOS-приложение из файлов';}
 });
