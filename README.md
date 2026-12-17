@@ -1,33 +1,41 @@
 # iOS Builder Pro
 
-AI-powered iOS application builder.
+Конструктор проектов iOS на SwiftUI.
 
-## Current starter version
+## Текущее состояние
 
-The responsive interface in `index.html` currently provides:
+Ветка `feature/ios-builder-starter` содержит стартовую версию конструктора:
 
-- A mobile-friendly project setup screen with app name and idea fields.
-- A live visual mockup of the starter screen.
-- Local generation of a multi-file iOS project archive.
-- An `.xcodeproj/project.pbxproj` project configuration with Debug and Release build configurations.
-- Separate `App.swift`, `ContentView.swift`, and `AppInfo.swift` source files.
-- A four-tab SwiftUI app whose record section is named from the app idea when a supported category is recognized (deliveries, orders, clients, products/inventory, tasks, habits, or notes); otherwise it uses a general records section.
-- Structured app-specific records with separate title and detail fields (for example, delivery recipient/address, order number/customer or amount, client name/contact, product name/SKU or quantity, task name/deadline or priority, habit/frequency, and note title/body).\n- Add/delete forms, local persistence between launches, and automatically updated item count.
-- ZIP download without a paid AI service, VPS, or external API.
+- мобильный интерфейс для ввода названия и описания приложения;
+- визуальный макет первого экрана;
+- локальную генерацию ZIP-архива проекта Xcode без платного AI-сервиса и внешнего сервера;
+- структуру проекта `.xcodeproj` и отдельные файлы `App.swift`, `ContentView.swift`, `AppInfo.swift`;
+- базовые вкладки, список записей, добавление и удаление элементов;
+- локальное сохранение записей и экран статистики;
+- ограниченное распознавание нескольких типов приложений для изменения названий разделов и полей формы.
 
-## Important limitations
+## Честные ограничения текущей версии
 
-This version creates a deterministic starter project locally in the browser. It recognizes a limited set of app categories from Russian or English keywords and adapts the record form fields and list/tab/statistics labels. Records are stored locally as Codable app records. This is rule-based customization, not AI: it does **not** yet generate arbitrary screens or complex business logic from free-form requirements. It also does not compile an IPA, sign an app, or publish to the App Store. The generated project structure has been checked in code, but it has not yet been opened and built in Xcode on macOS. Building and installing on a physical iPhone requires an appropriate Apple development environment and signing setup.
+Генерация пока основана на правилах и шаблонах. Это **не полноценная AI-генерация**: конструктор ещё не умеет надёжно превращать произвольное описание в индивидуальный набор экранов, сущностей, полей, связей и бизнес-правил.
 
-## Planned development
+ZIP содержит исходный проект Xcode, а не готовый IPA. Проект ещё не прошёл сборку в Xcode на macOS. Для сборки и установки на реальный iPhone необходимы Mac с Xcode и настройка подписи приложения.
 
-1. Improve SwiftUI project structure and source generation.
-2. Add AI-assisted project generation through a configurable provider.
-3. Add and validate a macOS build workflow.
-4. Add signing and device-installation guidance, subject to Apple's certificates and account requirements.
+## Следующая цель разработки: универсальная модель приложения
 
-Android Builder and AI Builder Pro remain separate projects and are not modified by this repository.
+Не расширять бесконечно список фиксированных категорий. Вместо этого построить единый конвейер:
 
-## Next functional milestone: AI-assisted app generation
+1. Разобрать описание пользователя в независимую спецификацию приложения.
+2. Определить сущности, поля, типы данных, обязательность и связи.
+3. На основе спецификации сформировать экраны, формы, списки, карточки деталей и навигацию.
+4. Генерировать SwiftUI исходники из этой модели.
+5. Упаковывать исходники в проект Xcode и проверять согласованность файлов.
 
-The current milestone adds keyword-based category recognition and app-specific structured record fields. The next milestone is to add category-specific workflows and validation (for example, delivery status and required address for courier apps, or stock quantity and price for inventory apps). The generated source must be validated before moving on to a macOS build workflow. Signing and IPA delivery come later and require Apple's development environment and signing setup.
+Первый этап можно реализовать локально и бесплатно, без внешнего AI API. Подключение AI-провайдера будет отдельным расширением, а не обязательной платной зависимостью.
+
+## Дальнейшие этапы
+
+- Проверка и улучшение универсального генератора.
+- Автоматическая сборка проекта на macOS.
+- Подпись и подготовка IPA при наличии подходящей среды и сертификатов Apple.
+
+Android Builder и AI Builder Pro — отдельные проекты; этот репозиторий их не изменяет.
